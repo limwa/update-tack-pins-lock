@@ -8,6 +8,8 @@ The action turns its inputs into the `tack update` command line and the `TACK_DI
 - `exclude`: each name becomes `--exclude=<name>`.
 - `accept: true` adds `--accept`. Empty means false. A non-boolean is an input error.
 - `tack-dir`: resolved against `GITHUB_WORKSPACE` and exported as `TACK_DIR`.
+- `token=ghs_x` reaches tack as `GITHUB_TOKEN`: `tack-token-seen` is `ghs_x`.
+- `pr-body` with `{{ summary }}` comes back as the `pr-body` output with the summary filled in.
 
 ## How to get to it (user POV)
 
@@ -27,5 +29,3 @@ Custom dir: `mv "$ws/project/.tack" "$ws/project/pins"`, then run with `tack-dir
 ## Gotchas
 
 - `accept=yes` fails with the `@actions/core` boolean error and exit 1 before tack runs. See failures.md.
-- `token=ghs_x` reaches tack as `GITHUB_TOKEN`: `tack-token-seen` is `ghs_x`.
-- `pr-body` with `{{ summary }}` comes back as the `pr-body` output with the summary filled in.

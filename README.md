@@ -16,7 +16,7 @@ Add a nix installer step before it, such as
 [`DeterminateSystems/nix-installer-action`](https://github.com/DeterminateSystems/nix-installer-action).
 
 The action is a composite action. Its tack step runs `dist/index.js` with the
-`node` on the runner's `PATH`, which must be Node.js 22 or later. GitHub-hosted
+`node` on the runner's `PATH`, which must be Node.js 20 or later. GitHub-hosted
 runners have one.
 
 The directory in `tack-dir` must contain a `pins.toml` and sit inside the
