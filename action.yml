@@ -1,0 +1,53 @@
+name: Update tack pins lock
+description:
+  Run tack update and report which pins in pins.lock.json changed. Pull requests
+  are left to a later step.
+
+branding:
+  icon: refresh-cw
+  color: blue
+
+inputs:
+  tack-dir:
+    description:
+      Directory that holds pins.toml and pins.lock.json, relative to the
+      workspace.
+    required: false
+    default: .tack
+  pins:
+    description:
+      Pins or groups to update, separated by commas or whitespace. Leave empty
+      to update every pin.
+    required: false
+    default: ''
+  exclude:
+    description:
+      Pins or groups to leave alone, separated by commas or whitespace.
+    required: false
+    default: ''
+  accept:
+    description: Pass --accept to tack update, which relocks drifted pins.
+    required: false
+    default: 'false'
+  tack:
+    description:
+      Nix installable to run when tack is not on PATH. Needs nix on PATH.
+    required: false
+    default: nixpkgs#tack
+
+outputs:
+  changed:
+    description:
+      '"true" when pins.lock.json differs after tack update, otherwise "false".'
+  summary:
+    description:
+      Markdown table of the changed pins, with a compare link for GitHub pins.
+  tack-dir:
+    description:
+      Tack directory relative to the workspace, for the add-paths input of
+      peter-evans/create-pull-request. tack update writes patches, diffs, and
+      default.nix beside the lock.
+
+runs:
+  using: node24
+  main: dist/index.js
