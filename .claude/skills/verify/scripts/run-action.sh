@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run the bundled action (dist/index.js) the way the GitHub runner does.
 # Usage: run-action.sh <workspace> [NAME=value ...]
-#   NAME is an action input (tack-dir, pins, exclude, accept, tack) or any env var.
+#   NAME is an action input (tack-dir, pins, exclude, accept, tack, token, nix-options, pr-body) or any env var.
 # Writes into <workspace>: stdout.log, exit-code, outputs.txt (parsed outputs), step-summary.
 set -uo pipefail
 ws=${1:?workspace}; shift
@@ -15,7 +15,7 @@ env_args=(
 for kv in "$@"; do
   name=${kv%%=*}; value=${kv#*=}
   case $name in
-    tack-dir|pins|exclude|accept|tack) env_args+=("INPUT_$(echo "$name" | tr a-z A-Z)=$value") ;;
+    tack-dir|pins|exclude|accept|tack|token|nix-options|pr-body) env_args+=("INPUT_$(echo "$name" | tr a-z A-Z)=$value") ;;
     *) env_args+=("$kv") ;;
   esac
 done

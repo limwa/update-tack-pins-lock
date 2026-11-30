@@ -42,6 +42,10 @@ const program = Effect.gen(function* () {
   core.setOutput('changed', String(changed))
   core.setOutput('summary', summary)
   core.setOutput('tack-dir', relative(inputs.workspace, inputs.tackDir))
+  core.setOutput(
+    'pr-body',
+    inputs.prBody.replaceAll('{{ summary }}', () => summary)
+  )
 }).pipe(
   Effect.catchCause((cause) =>
     Effect.sync(() =>

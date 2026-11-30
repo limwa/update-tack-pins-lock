@@ -11,6 +11,9 @@ export interface Inputs {
   readonly exclude: readonly string[]
   readonly accept: boolean
   readonly tack: string
+  readonly token: string
+  readonly nixOptions: readonly string[]
+  readonly prBody: string
 }
 
 const list = (name: string): string[] =>
@@ -44,7 +47,10 @@ export const readInputs: Effect.Effect<Inputs, InvalidInput> = Effect.gen(
       pins: list('pins'),
       exclude: list('exclude'),
       accept,
-      tack: core.getInput('tack') || 'nixpkgs#tack'
+      tack: core.getInput('tack') || 'nixpkgs#tack',
+      token: core.getInput('token'),
+      nixOptions: core.getInput('nix-options').split(/\s+/).filter(Boolean),
+      prBody: core.getInput('pr-body')
     }
   }
 )

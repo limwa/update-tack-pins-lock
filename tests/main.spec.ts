@@ -31,6 +31,7 @@ const fixture = readFileSync(
 const fakeTack = `#!/bin/sh
 printf '%s\\n' "$@" > "$FAKE_TACK_ARGV"
 printf '%s' "$TACK_DIR" > "$FAKE_TACK_DIR"
+printf '%s' "$GITHUB_TOKEN" > "$FAKE_TACK_TOKEN"
 if [ -n "$FAKE_TACK_EXIT" ]; then
   echo "tack: boom" >&2
   exit "$FAKE_TACK_EXIT"
@@ -91,6 +92,8 @@ describe('run', () => {
     vi.stubEnv('GITHUB_STEP_SUMMARY', stepSummary)
     vi.stubEnv('FAKE_TACK_ARGV', join(root, 'tack-argv'))
     vi.stubEnv('FAKE_TACK_DIR', join(root, 'tack-dir'))
+    vi.stubEnv('FAKE_TACK_TOKEN', join(root, 'tack-token'))
+    vi.stubEnv('GITHUB_TOKEN', '')
 
     errors = []
     vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
@@ -164,6 +167,48 @@ describe('run', () => {
       'agenix',
       'disko'
     ])
+  })
+
+  it('passes the token input to tack as GITHUB_TOKEN', async () => {
+    vi.stubEnv('INPUT_TOKEN', 'ghs_example')
+
+    await run()
+
+    expect(readFileSync(join(root, 'tack-token'), 'utf8')).toBe('ghs_example')
+  })
+
+  it('puts nix-options before run when it falls back to nix', async () => {
+    rmSync(join(root, 'bin', 'tack'))
+    writeFileSync(join(root, 'bin', 'nix'), fakeTack)
+    chmodSync(join(root, 'bin', 'nix'), 0o755)
+    vi.stubEnv('PATH', join(root, 'bin'))
+    vi.stubEnv('INPUT_TACK', 'github:example/tack')
+    vi.stubEnv('INPUT_NIX-OPTIONS', '--option sandbox false\n--impure')
+
+    await run()
+
+    expect(tackArgs()).toEqual([
+      '--extra-experimental-features',
+      'nix-command flakes',
+      '--option',
+      'sandbox',
+      'false',
+      '--impure',
+      'run',
+      'github:example/tack',
+      '--',
+      'update'
+    ])
+  })
+
+  it('fills the summary into pr-body', async () => {
+    tackRewritesLockTo(fixture.replace(OLD_REV, NEW_REV))
+    vi.stubEnv('INPUT_PR-BODY', 'Pins moved.\n\n{{ summary }}\n')
+
+    await run()
+
+    const result = outputs()
+    expect(result['pr-body']).toBe(`Pins moved.\n\n${result['summary']}`)
   })
 
   it('reads the project from tack-dir', async () => {

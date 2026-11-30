@@ -11,14 +11,17 @@ const which = (tool: string) =>
     Effect.map((path) => path || undefined)
   )
 
-const launcher = (tack: string) =>
+const launcher = (tack: string, nixOptions: readonly string[]) =>
   Effect.gen(function* () {
     const direct = yield* which('tack')
     if (direct !== undefined) return { command: direct, prefix: [] }
 
     const nix = yield* which('nix')
     if (nix !== undefined) {
-      return { command: nix, prefix: [...NIX_FLAGS, 'run', tack, '--'] }
+      return {
+        command: nix,
+        prefix: [...NIX_FLAGS, ...nixOptions, 'run', tack, '--']
+      }
     }
 
     return yield* new TackNotFound({
@@ -29,7 +32,7 @@ const launcher = (tack: string) =>
 
 export const runTack = (inputs: Inputs) =>
   Effect.gen(function* () {
-    const { command, prefix } = yield* launcher(inputs.tack)
+    const { command, prefix } = yield* launcher(inputs.tack, inputs.nixOptions)
     const args = [
       ...prefix,
       'update',
@@ -42,6 +45,7 @@ export const runTack = (inputs: Inputs) =>
       exec.exec(command, args, {
         env: {
           ...(process.env as Record<string, string>),
+          ...(inputs.token === '' ? {} : { GITHUB_TOKEN: inputs.token }),
           TACK_DIR: inputs.tackDir
         },
         ignoreReturnCode: true

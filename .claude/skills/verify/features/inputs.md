@@ -27,3 +27,5 @@ Custom dir: `mv "$ws/project/.tack" "$ws/project/pins"`, then run with `tack-dir
 ## Gotchas
 
 - `accept=yes` fails with the `@actions/core` boolean error and exit 1 before tack runs. See failures.md.
+- `token=ghs_x` reaches tack as `GITHUB_TOKEN`: `tack-token-seen` is `ghs_x`.
+- `pr-body` with `{{ summary }}` comes back as the `pr-body` output with the summary filled in.

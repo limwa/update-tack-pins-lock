@@ -5,7 +5,7 @@ description: Drive the update-tack-pins-lock-action GitHub Action (bundled dist/
 
 # Verify update-tack-pins-lock-action
 
-The surface is a node24 JavaScript action (`action.yml` → `dist/index.js`). The runner
+The surface is a composite action whose tack step runs `dist/index.js`. The runner
 passes inputs as `INPUT_<NAME>` env vars and reads results from the files named by
 `GITHUB_OUTPUT` and `GITHUB_STEP_SUMMARY`. There is no server. Each run is a short process
 in its own throwaway workspace, so any number of runs can go side by side.
@@ -62,7 +62,8 @@ nixpkgs#tack.
 direnv exec . .claude/skills/verify/scripts/run-action.sh "$ws" [input=value ...] [ENV=value ...]
 ```
 
-Inputs are `tack-dir`, `pins`, `exclude`, `accept` and `tack`, the names from
+Inputs are `tack-dir`, `pins`, `exclude`, `accept`, `tack`, `token`, `nix-options` and
+`pr-body`, the names from
 `action.yml`. They become `INPUT_*` vars. Anything else passes through as env, for
 example `FAKE_TACK_EXIT=3`. Only `INPUT_*` you pass are set. Unset inputs read as `''`,
 as on a runner where `action.yml` defaults are missing, so pass `tack-dir=.tack` when you
@@ -83,7 +84,9 @@ Each run leaves these files in `$ws`:
 | `github-output` | raw GITHUB_OUTPUT file |
 | `step-summary` | markdown written to the job summary |
 | `project/.tack/pins.lock.json` | the side effect: the lock tack rewrote |
-| `tack-argv`, `tack-dir-seen` | (fake) exactly what the action passed to tack |
+| `tack-argv`, `tack-dir-seen`, `tack-token-seen` | (fake) exactly what the action passed to tack |
+
+The pull request steps of `action.yml` (GPG import, identity, create-pull-request) run only on a real runner. This skill does not drive them.
 
 Proof standards:
 - Run `dist/index.js`, which is what the runner loads. Vitest covers `src/`. This skill

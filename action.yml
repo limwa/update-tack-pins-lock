@@ -1,7 +1,7 @@
 name: Update tack pins lock
 description:
-  Run tack update and report which pins in pins.lock.json changed. Pull requests
-  are left to a later step.
+  Run tack update, report which pins in pins.lock.json changed, and open a pull
+  request with the changes.
 
 branding:
   icon: refresh-cw
@@ -34,20 +34,204 @@ inputs:
       Nix installable to run when tack is not on PATH. Needs nix on PATH.
     required: false
     default: nixpkgs#tack
+  nix-options:
+    description:
+      Options for the nix command that runs tack when tack is not on PATH,
+      separated by whitespace.
+    required: false
+    default: ''
+  token:
+    description:
+      GITHUB_TOKEN or a repo-scoped personal access token. Tack uses it for the
+      GitHub API, and the pull request step uses it to push and open the pull
+      request.
+    required: false
+    default: ${{ github.token }}
+  commit-msg:
+    description: The message of the commit.
+    required: false
+    default: 'pins.lock.json: Update'
+  base:
+    description:
+      The base branch of the pull request. Defaults to the branch checked out in
+      the workflow.
+    required: false
+    default: ''
+  branch:
+    description: The branch of the pull request.
+    required: false
+    default: update_tack_pins_lock_action
+  push-to-fork:
+    description:
+      A fork of the checked-out repository, as owner/repo-fork, to push the pull
+      request branch to. The pull request merges the fork's branch into the
+      parent's base.
+    required: false
+    default: ''
+  pr-title:
+    description: The title of the pull request.
+    required: false
+    default: 'pins.lock.json: Update'
+  pr-body:
+    description:
+      The body of the pull request. The action replaces {{ summary }} with the
+      table of changed pins.
+    required: false
+    default: |
+      Automated changes by the update-tack-pins-lock action.
+
+      {{ summary }}
+
+      ### Running GitHub Actions on this PR
+
+      GitHub Actions does not run workflows on pull requests that an action opens with the default GITHUB_TOKEN.
+
+      **To run GitHub Actions workflows on this PR, close and reopen this pull request.**
+  pr-labels:
+    description:
+      Labels to set on the pull request, separated by commas or newlines.
+    required: false
+    default: ''
+  pr-assignees:
+    description:
+      GitHub usernames to assign to the pull request, separated by commas or
+      newlines.
+    required: false
+    default: ''
+  pr-reviewers:
+    description:
+      GitHub usernames to request a review from, separated by commas or
+      newlines.
+    required: false
+    default: ''
+  git-author-name:
+    description:
+      Author name of the commit. Used only when sign-commits is false.
+    required: false
+    default: github-actions[bot]
+  git-author-email:
+    description:
+      Author email of the commit. Used only when sign-commits is false.
+    required: false
+    default: github-actions[bot]@users.noreply.github.com
+  git-committer-name:
+    description:
+      Committer name of the commit. Used only when sign-commits is false.
+    required: false
+    default: github-actions[bot]
+  git-committer-email:
+    description:
+      Committer email of the commit. Used only when sign-commits is false.
+    required: false
+    default: github-actions[bot]@users.noreply.github.com
+  sign-commits:
+    description: Set to true to sign the commit with GPG.
+    required: false
+    default: 'false'
+  gpg-private-key:
+    description: GPG private key that signs the commit.
+    required: false
+    default: ''
+  gpg-fingerprint:
+    description: Fingerprint of the GPG subkey to use.
+    required: false
+    default: ''
+  gpg-passphrase:
+    description: Passphrase of the GPG private key.
+    required: false
+    default: ''
 
 outputs:
   changed:
     description:
       '"true" when pins.lock.json differs after tack update, otherwise "false".'
+    value: ${{ steps.update.outputs.changed }}
   summary:
     description:
       Markdown table of the changed pins, with a compare link for GitHub pins.
+    value: ${{ steps.update.outputs.summary }}
   tack-dir:
     description:
-      Tack directory relative to the workspace, for the add-paths input of
-      peter-evans/create-pull-request. tack update writes patches, diffs, and
-      default.nix beside the lock.
+      Tack directory relative to the workspace. tack update writes patches,
+      diffs, and default.nix beside the lock.
+    value: ${{ steps.update.outputs.tack-dir }}
+  pull-request-number:
+    description: The number of the pull request.
+    value: ${{ steps.create-pr.outputs.pull-request-number }}
+  pull-request-url:
+    description: The URL of the pull request.
+    value: ${{ steps.create-pr.outputs.pull-request-url }}
+  pull-request-operation:
+    description:
+      What the action did to the pull request, created, updated, or closed.
+    value: ${{ steps.create-pr.outputs.pull-request-operation }}
 
 runs:
-  using: node24
-  main: dist/index.js
+  using: composite
+  steps:
+    - name: Import GPG key for signing commits
+      if: ${{ inputs.sign-commits == 'true' }}
+      id: import-gpg
+      uses: crazy-max/ghaction-import-gpg@2dc316deee8e90f13e1a351ab510b4d5bc0c82cd # v7.0.0
+      with:
+        gpg_private_key: ${{ inputs.gpg-private-key }}
+        fingerprint: ${{ inputs.gpg-fingerprint }}
+        passphrase: ${{ inputs.gpg-passphrase }}
+        git_config_global: true
+        git_user_signingkey: true
+        git_commit_gpgsign: true
+
+    - name: Set the commit identity
+      id: identity
+      shell: bash
+      env:
+        SIGNED: ${{ inputs.sign-commits == 'true' }}
+        GPG_NAME: ${{ steps.import-gpg.outputs.name }}
+        GPG_EMAIL: ${{ steps.import-gpg.outputs.email }}
+        AUTHOR_NAME: ${{ inputs.git-author-name }}
+        AUTHOR_EMAIL: ${{ inputs.git-author-email }}
+        COMMITTER_NAME: ${{ inputs.git-committer-name }}
+        COMMITTER_EMAIL: ${{ inputs.git-committer-email }}
+      run: |
+        if [ "$SIGNED" = true ]; then
+          echo "author=$GPG_NAME <$GPG_EMAIL>" >> "$GITHUB_OUTPUT"
+          echo "committer=$GPG_NAME <$GPG_EMAIL>" >> "$GITHUB_OUTPUT"
+        else
+          echo "author=$AUTHOR_NAME <$AUTHOR_EMAIL>" >> "$GITHUB_OUTPUT"
+          echo "committer=$COMMITTER_NAME <$COMMITTER_EMAIL>" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Run tack update
+      id: update
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/dist/index.js"
+      env:
+        # Composite steps do not get INPUT_* variables, so pass the ones
+        # dist/index.js reads with core.getInput.
+        INPUT_TACK-DIR: ${{ inputs.tack-dir }}
+        INPUT_PINS: ${{ inputs.pins }}
+        INPUT_EXCLUDE: ${{ inputs.exclude }}
+        INPUT_ACCEPT: ${{ inputs.accept }}
+        INPUT_TACK: ${{ inputs.tack }}
+        INPUT_NIX-OPTIONS: ${{ inputs.nix-options }}
+        INPUT_TOKEN: ${{ inputs.token }}
+        INPUT_PR-BODY: ${{ inputs.pr-body }}
+
+    - name: Create pull request
+      id: create-pr
+      uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
+      with:
+        token: ${{ inputs.token }}
+        add-paths: ${{ steps.update.outputs.tack-dir }}
+        commit-message: ${{ inputs.commit-msg }}
+        base: ${{ inputs.base }}
+        branch: ${{ inputs.branch }}
+        delete-branch: true
+        push-to-fork: ${{ inputs.push-to-fork }}
+        author: ${{ steps.identity.outputs.author }}
+        committer: ${{ steps.identity.outputs.committer }}
+        title: ${{ inputs.pr-title }}
+        body: ${{ steps.update.outputs.pr-body }}
+        labels: ${{ inputs.pr-labels }}
+        assignees: ${{ inputs.pr-assignees }}
+        reviewers: ${{ inputs.pr-reviewers }}
