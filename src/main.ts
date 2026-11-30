@@ -43,10 +43,10 @@ const program = Effect.gen(function* () {
   core.setOutput('summary', summary)
   core.setOutput('tack-dir', relative(inputs.workspace, inputs.tackDir))
 }).pipe(
-  Effect.catchAllCause((cause) =>
+  Effect.catchCause((cause) =>
     Effect.sync(() =>
       core.setFailed(
-        Option.match(Cause.failureOption(cause), {
+        Option.match(Cause.findErrorOption(cause), {
           onSome: (error) => error.message,
           onNone: () => Cause.pretty(cause)
         })

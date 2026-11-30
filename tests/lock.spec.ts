@@ -1,4 +1,4 @@
-import { Effect, Either } from 'effect'
+import { Effect, Result } from 'effect'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { LockParseError } from '../src/errors.js'
@@ -70,9 +70,11 @@ describe('parseLock', () => {
     ['a pin that is not an object', '{"a": "github:x/y"}'],
     ['a $declared entry that is not a string', '{"$declared": {"a": 1}}']
   ])('fails with LockParseError on %s', (_, text) => {
-    const result = Effect.runSync(Effect.either(parseLock(text)))
+    const result = Effect.runSync(Effect.result(parseLock(text)))
 
-    expect(Either.isLeft(result) && result.left).toBeInstanceOf(LockParseError)
+    expect(Result.isFailure(result) && result.failure).toBeInstanceOf(
+      LockParseError
+    )
   })
 })
 

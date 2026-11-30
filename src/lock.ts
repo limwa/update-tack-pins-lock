@@ -1,26 +1,25 @@
 import { Array as Arr, Data, Effect, Order, Schema } from 'effect'
-import type { ParseOptions } from 'effect/SchemaAST'
 import { isDeepStrictEqual } from 'node:util'
 import { LockParseError } from './errors.js'
 
 const DECLARED_KEY = '$declared'
 const SHORT_REV_LENGTH = 7
 
-const Pin = Schema.Struct(
-  {
+const Pin = Schema.StructWithRest(
+  Schema.Struct({
     type: Schema.String,
     rev: Schema.optional(Schema.String),
     narHash: Schema.optional(Schema.String),
     lastModified: Schema.optional(Schema.Number)
-  },
-  Schema.Record({ key: Schema.String, value: Schema.Unknown })
+  }),
+  [Schema.Record(Schema.String, Schema.Unknown)]
 )
 export type Pin = typeof Pin.Type
 
-const Declared = Schema.Record({ key: Schema.String, value: Schema.String })
+const Declared = Schema.Record(Schema.String, Schema.String)
 
-const RawLock = Schema.parseJson(
-  Schema.Record({ key: Schema.String, value: Schema.Unknown })
+const RawLock = Schema.fromJsonString(
+  Schema.Record(Schema.String, Schema.Unknown)
 )
 
 export interface Lock {
@@ -36,12 +35,9 @@ export type PinChange = Data.TaggedEnum<{
 const { Added, Removed, Updated, $match } = Data.taggedEnum<PinChange>()
 
 const decode =
-  <A, I>(schema: Schema.Schema<A, I>, what: string, options?: ParseOptions) =>
+  <S extends Schema.Decoder<unknown>>(schema: S, what: string) =>
   (value: unknown) =>
-    Schema.decodeUnknown(
-      schema,
-      options
-    )(value).pipe(
+    Schema.decodeUnknownEffect(schema)(value).pipe(
       Effect.mapError(
         (error) => new LockParseError({ message: `${what}: ${error.message}` })
       )
@@ -62,9 +58,10 @@ export const parseLock = (text: string): Effect.Effect<Lock, LockParseError> =>
     for (const [name, value] of Object.entries(rawPins)) {
       pins.set(
         name,
-        yield* decode(Pin, `pin "${name}" in pins.lock.json is malformed`, {
-          onExcessProperty: 'preserve'
-        })(value)
+        yield* decode(
+          Pin,
+          `pin "${name}" in pins.lock.json is malformed`
+        )(value)
       )
     }
 
@@ -85,7 +82,7 @@ export const diffLocks = (before: Lock, after: Lock): PinChange[] => {
   }
   return Arr.sort(
     changes,
-    Order.mapInput(Order.string, (change: PinChange) => change.name)
+    Order.mapInput(Order.String, (change: PinChange) => change.name)
   )
 }
 

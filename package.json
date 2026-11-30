@@ -35,7 +35,7 @@
     "@actions/core": "^3.0.0",
     "@actions/exec": "^3.0.0",
     "@actions/io": "^3.0.2",
-    "effect": "^3.19.19"
+    "effect": "^4.1.7"
   },
   "devDependencies": {
     "@github/local-action": "^7.0.1",
