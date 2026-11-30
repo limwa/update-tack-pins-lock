@@ -211,6 +211,31 @@ describe('run', () => {
     expect(result['pr-body']).toBe(`Pins moved.\n\n${result['summary']}`)
   })
 
+  it('falls back to the update-flake-lock input names', async () => {
+    const other = join(project, 'nix')
+    mkdirSync(other)
+    writeFileSync(join(other, 'pins.toml'), '[inputs]\n')
+    vi.stubEnv('INPUT_INPUTS', 'agenix disko')
+    vi.stubEnv('INPUT_PATH-TO-FLAKE-DIR', 'nix')
+
+    await run()
+
+    expect(tackArgs()).toEqual(['update', 'agenix', 'disko'])
+    expect(outputs()['tack-dir']).toBe('nix')
+  })
+
+  it('prefers pins and tack-dir over the deprecated names', async () => {
+    vi.stubEnv('INPUT_PINS', 'agenix')
+    vi.stubEnv('INPUT_INPUTS', 'disko')
+    vi.stubEnv('INPUT_TACK-DIR', '.tack')
+    vi.stubEnv('INPUT_PATH-TO-FLAKE-DIR', 'missing')
+
+    await run()
+
+    expect(tackArgs()).toEqual(['update', 'agenix'])
+    expect(outputs()['tack-dir']).toBe('.tack')
+  })
+
   it('reads the project from tack-dir', async () => {
     const other = join(project, 'nested', 'pins')
     mkdirSync(other, { recursive: true })

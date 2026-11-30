@@ -11,13 +11,25 @@ inputs:
   tack-dir:
     description:
       Directory that holds pins.toml and pins.lock.json, relative to the
-      workspace.
+      workspace. Defaults to .tack.
     required: false
-    default: .tack
+    default: ''
+  path-to-flake-dir:
+    description:
+      Deprecated. Use tack-dir. Read only when tack-dir is empty, so workflows
+      moving from update-flake-lock keep working.
+    required: false
+    default: ''
   pins:
     description:
       Pins or groups to update, separated by commas or whitespace. Leave empty
       to update every pin.
+    required: false
+    default: ''
+  inputs:
+    description:
+      Deprecated. Use pins. Read only when pins is empty, so workflows moving
+      from update-flake-lock keep working.
     required: false
     default: ''
   exclude:
@@ -209,7 +221,9 @@ runs:
         # Composite steps do not get INPUT_* variables, so pass the ones
         # dist/index.js reads with core.getInput.
         INPUT_TACK-DIR: ${{ inputs.tack-dir }}
+        INPUT_PATH-TO-FLAKE-DIR: ${{ inputs.path-to-flake-dir }}
         INPUT_PINS: ${{ inputs.pins }}
+        INPUT_INPUTS: ${{ inputs.inputs }}
         INPUT_EXCLUDE: ${{ inputs.exclude }}
         INPUT_ACCEPT: ${{ inputs.accept }}
         INPUT_TACK: ${{ inputs.tack }}

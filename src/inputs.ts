@@ -25,7 +25,10 @@ const list = (name: string): string[] =>
 export const readInputs: Effect.Effect<Inputs, InvalidInput> = Effect.gen(
   function* () {
     const workspace = process.env['GITHUB_WORKSPACE'] ?? process.cwd()
-    const tackDir = resolve(workspace, core.getInput('tack-dir') || '.tack')
+    const tackDir = resolve(
+      workspace,
+      core.getInput('tack-dir') || core.getInput('path-to-flake-dir') || '.tack'
+    )
     const accept = yield* Effect.try({
       try: () =>
         core.getInput('accept') === '' ? false : core.getBooleanInput('accept'),
@@ -44,7 +47,7 @@ export const readInputs: Effect.Effect<Inputs, InvalidInput> = Effect.gen(
     return {
       workspace,
       tackDir,
-      pins: list('pins'),
+      pins: list('pins').length > 0 ? list('pins') : list('inputs'),
       exclude: list('exclude'),
       accept,
       tack: core.getInput('tack') || 'nixpkgs#tack',
