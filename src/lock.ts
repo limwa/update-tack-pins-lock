@@ -1,4 +1,13 @@
-import { Array as Arr, Data, Effect, Order, Schema } from 'effect'
+import {
+  Array as Arr,
+  Data,
+  Effect,
+  Order,
+  Record as Rec,
+  Schema,
+  SchemaTransformation,
+  String as Str
+} from 'effect'
 import { isDeepStrictEqual } from 'node:util'
 import { LockParseError } from './errors.js'
 
@@ -8,24 +17,47 @@ const SHORT_REV_LENGTH = 7
 const Pin = Schema.StructWithRest(
   Schema.Struct({
     type: Schema.String,
+    owner: Schema.optional(Schema.String),
+    repo: Schema.optional(Schema.String),
+    url: Schema.optional(Schema.String),
     rev: Schema.optional(Schema.String),
     narHash: Schema.optional(Schema.String),
-    lastModified: Schema.optional(Schema.Number)
+    lastModified: Schema.optional(Schema.Finite)
   }),
   [Schema.Record(Schema.String, Schema.Unknown)]
 )
 export type Pin = typeof Pin.Type
 
-const Declared = Schema.Record(Schema.String, Schema.String)
+const LockShape = Schema.Struct({
+  declared: Schema.Record(Schema.String, Schema.String),
+  pins: Schema.ReadonlyMap(Schema.String, Pin)
+})
 
-const RawLock = Schema.fromJsonString(
+// On disk, `$declared` sits beside the pins as one flat JSON object. The
+// split hands LockShape unchecked values, and LockShape then validates them.
+const LockFromJson = Schema.fromJsonString(
   Schema.Record(Schema.String, Schema.Unknown)
+).pipe(
+  Schema.decodeTo(
+    LockShape,
+    SchemaTransformation.transform<
+      typeof LockShape.Encoded,
+      Readonly<Record<string, unknown>>
+    >({
+      decode: ({ [DECLARED_KEY]: declared = {}, ...pins }) =>
+        ({
+          declared,
+          pins: new Map(Rec.toEntries(pins))
+        }) as typeof LockShape.Encoded,
+      encode: ({ declared, pins }) => ({
+        [DECLARED_KEY]: declared,
+        ...Rec.fromEntries(pins)
+      })
+    })
+  )
 )
 
-export interface Lock {
-  readonly declared: Readonly<Record<string, string>>
-  readonly pins: ReadonlyMap<string, Pin>
-}
+export type Lock = typeof LockFromJson.Type
 
 export type PinChange = Data.TaggedEnum<{
   Added: { readonly name: string; readonly pin: Pin }
@@ -34,39 +66,15 @@ export type PinChange = Data.TaggedEnum<{
 }>
 const { Added, Removed, Updated, $match } = Data.taggedEnum<PinChange>()
 
-const decode =
-  <S extends Schema.Decoder<unknown>>(schema: S, what: string) =>
-  (value: unknown) =>
-    Schema.decodeUnknownEffect(schema)(value).pipe(
-      Effect.mapError(
-        (error) => new LockParseError({ message: `${what}: ${error.message}` })
-      )
-    )
-
 export const parseLock = (text: string): Effect.Effect<Lock, LockParseError> =>
-  Effect.gen(function* () {
-    const { [DECLARED_KEY]: rawDeclared = {}, ...rawPins } = yield* decode(
-      RawLock,
-      'pins.lock.json is not valid JSON'
-    )(text)
-    const declared = yield* decode(
-      Declared,
-      `${DECLARED_KEY} in pins.lock.json is malformed`
-    )(rawDeclared)
-
-    const pins = new Map<string, Pin>()
-    for (const [name, value] of Object.entries(rawPins)) {
-      pins.set(
-        name,
-        yield* decode(
-          Pin,
-          `pin "${name}" in pins.lock.json is malformed`
-        )(value)
-      )
-    }
-
-    return { declared, pins }
-  })
+  Schema.decodeEffect(LockFromJson)(text).pipe(
+    Effect.mapError(
+      (error) =>
+        new LockParseError({
+          message: `pins.lock.json is malformed: ${error.message}`
+        })
+    )
+  )
 
 export const diffLocks = (before: Lock, after: Lock): PinChange[] => {
   const changes: PinChange[] = []
@@ -86,20 +94,14 @@ export const diffLocks = (before: Lock, after: Lock): PinChange[] => {
   )
 }
 
-const stringField = (pin: Pin, key: string): string | undefined => {
-  const value = pin[key]
-  return typeof value === 'string' ? value : undefined
-}
-
 const revision = (pin: Pin): string => {
-  if (pin.rev !== undefined) return `\`${pin.rev.slice(0, SHORT_REV_LENGTH)}\``
-  const url = stringField(pin, 'url')
-  return url === undefined ? 'none' : `\`${url}\``
+  if (pin.rev !== undefined)
+    return `\`${Str.slice(pin.rev, 0, SHORT_REV_LENGTH)}\``
+  return pin.url === undefined ? 'none' : `\`${pin.url}\``
 }
 
 const compareLink = (before: Pin, after: Pin): string => {
-  const owner = stringField(after, 'owner')
-  const repo = stringField(after, 'repo')
+  const { owner, repo } = after
   if (
     after.type !== 'github' ||
     owner === undefined ||
@@ -131,11 +133,14 @@ const row = (change: PinChange): string => {
 export const renderSummary = (changes: readonly PinChange[]): string => {
   if (changes.length === 0) return 'No pins changed.'
   const noun = changes.length === 1 ? 'pin' : 'pins'
-  return [
-    `${changes.length} ${noun} changed.`,
-    '',
-    '| Pin | Change | Old | New | Compare |',
-    '| --- | --- | --- | --- | --- |',
-    ...changes.map(row)
-  ].join('\n')
+  return Arr.join(
+    [
+      `${changes.length} ${noun} changed.`,
+      '',
+      '| Pin | Change | Old | New | Compare |',
+      '| --- | --- | --- | --- | --- |',
+      ...Arr.map(changes, row)
+    ],
+    '\n'
+  )
 }

@@ -1,6 +1,6 @@
-import { Effect, Result } from 'effect'
+import { describe, expect, it } from '@effect/vitest'
+import { Effect } from 'effect'
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
 import { LockParseError } from '../src/errors.js'
 import { diffLocks, parseLock, renderSummary } from '../src/lock.js'
 
@@ -21,61 +21,67 @@ const OLD_AGENIX = '60b6a60f2503f93d131b74c2f7f8600dc6ffbb28'
 const NEW_AGENIX = '1111111aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 
 describe('parseLock', () => {
-  it('keeps $declared out of the pins', () => {
-    const lock = parse(fixture)
+  it.effect('keeps $declared out of the pins', () =>
+    Effect.gen(function* () {
+      const lock = yield* parseLock(fixture)
 
-    expect([...lock.pins.keys()]).toEqual([
-      'agenix',
-      'disko',
-      'nixpkgs',
-      'utils'
-    ])
-    expect(lock.declared).toEqual({
-      agenix: 'github:ryantm/agenix',
-      disko: 'github:nix-community/disko',
-      nixpkgs: 'github:NixOS/nixpkgs/nixos-unstable',
-      utils: 'github:limwa/nix-flake-utils'
+      expect([...lock.pins.keys()]).toEqual([
+        'agenix',
+        'disko',
+        'nixpkgs',
+        'utils'
+      ])
+      expect(lock.declared).toEqual({
+        agenix: 'github:ryantm/agenix',
+        disko: 'github:nix-community/disko',
+        nixpkgs: 'github:NixOS/nixpkgs/nixos-unstable',
+        utils: 'github:limwa/nix-flake-utils'
+      })
     })
-  })
+  )
 
-  it('types the common fields and passes the rest through', () => {
-    const agenix = parse(fixture).pins.get('agenix')
+  it.effect('types the common fields and passes the rest through', () =>
+    Effect.gen(function* () {
+      const agenix = (yield* parseLock(fixture)).pins.get('agenix')
 
-    expect(agenix).toEqual({
-      type: 'github',
-      owner: 'ryantm',
-      repo: 'agenix',
-      rev: OLD_AGENIX,
-      narHash: 'sha256-yPlK2RCDORlzdflKxIudPZ1fspEGTvHxrdUl54R1mOk=',
-      lastModified: 1795823210,
-      public: true
+      expect(agenix).toEqual({
+        type: 'github',
+        owner: 'ryantm',
+        repo: 'agenix',
+        rev: OLD_AGENIX,
+        narHash: 'sha256-yPlK2RCDORlzdflKxIudPZ1fspEGTvHxrdUl54R1mOk=',
+        lastModified: 1795823210,
+        public: true
+      })
     })
-  })
+  )
 
-  it('reads a lock without $declared', () => {
-    const lock = parse(
-      '{"a": {"type": "fixed", "url": "https://x.test/a.tgz"}}'
-    )
+  it.effect('reads a lock without $declared', () =>
+    Effect.gen(function* () {
+      const lock = yield* parseLock(
+        '{"a": {"type": "fixed", "url": "https://x.test/a.tgz"}}'
+      )
 
-    expect(lock.declared).toEqual({})
-    expect(lock.pins.get('a')).toEqual({
-      type: 'fixed',
-      url: 'https://x.test/a.tgz'
+      expect(lock.declared).toEqual({})
+      expect(lock.pins.get('a')).toEqual({
+        type: 'fixed',
+        url: 'https://x.test/a.tgz'
+      })
     })
-  })
+  )
 
-  it.each([
+  it.effect.each([
     ['text that is not JSON', 'not json'],
     ['a pin without a type', '{"a": {"rev": "abc"}}'],
     ['a pin that is not an object', '{"a": "github:x/y"}'],
     ['a $declared entry that is not a string', '{"$declared": {"a": 1}}']
-  ])('fails with LockParseError on %s', (_, text) => {
-    const result = Effect.runSync(Effect.result(parseLock(text)))
+  ])('fails with LockParseError on %s', ([, text]) =>
+    Effect.gen(function* () {
+      const error = yield* Effect.flip(parseLock(text))
 
-    expect(Result.isFailure(result) && result.failure).toBeInstanceOf(
-      LockParseError
-    )
-  })
+      expect(error).toBeInstanceOf(LockParseError)
+    })
+  )
 })
 
 describe('diffLocks', () => {

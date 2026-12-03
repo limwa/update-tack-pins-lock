@@ -1,6 +1,13 @@
 {
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["jest", "unicorn", "import"],
+  "$schema": "./node_modules/@effect/tsgo/oxlint-schema.json",
+  "extends": [
+    "./node_modules/@effect/tsgo/oxlint-presets/recommended.json",
+    "./node_modules/@effect/tsgo/oxlint-presets/effect-native.json"
+  ],
+  "plugins": ["jest", "unicorn", "import", "effecttsgo"],
+  "options": {
+    "typeAware": true
+  },
   "categories": {
     "correctness": "off"
   },
@@ -80,10 +87,28 @@
     "jest/no-interpolation-in-snapshots": "error",
     "jest/no-jasmine-globals": "error",
     "jest/no-mocks-import": "error",
-    "jest/no-standalone-expect": "error",
+    "jest/no-standalone-expect": [
+      "error",
+      {
+        "additionalTestBlockFunctions": ["it.effect", "it.effect.each"]
+      }
+    ],
     "jest/no-test-prefixes": "error",
     "jest/valid-describe-callback": "error",
     "jest/valid-expect": "error",
     "jest/valid-title": "error"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["tests/**"],
+      "rules": {
+        "effecttsgo/node-builtin-import": "off",
+        "effecttsgo/process-env": "off",
+        "effecttsgo/prefer-effect-array": "off",
+        "effecttsgo/prefer-effect-record": "off",
+        "effecttsgo/prefer-effect-string": "off",
+        "effecttsgo/global-json": "off"
+      }
+    }
+  ]
 }

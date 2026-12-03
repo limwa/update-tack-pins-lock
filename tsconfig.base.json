@@ -1,5 +1,17 @@
 {
   "compilerOptions": {
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "allowedUnstableApis": [
+          "@effect/platform-node",
+          "@effect/vitest",
+          "effect/FileSystem",
+          "effect/Path",
+          "effect/process"
+        ]
+      }
+    ],
     "composite": true,
     "declarationMap": true,
     "emitDeclarationOnly": true,
