@@ -1,13 +1,15 @@
 # Failure reporting
 
-Every failure becomes one `::error::<message>` line and exit code 1. Defects (unexpected throws) print `Cause.pretty`.
+Every failure becomes one `::error::<message>` line and exit code 1. Defects
+(unexpected throws) print `Cause.pretty`.
 
 ## Sub-features
 
 - No pins.toml: `No pins.toml found in <dir>. Set the tack-dir input ...`
 - tack exits non-zero: `tack update failed with exit code N.`
 - Neither tack nor nix: `Neither tack nor nix is on PATH. ...`
-- Malformed lock: `pins.lock.json is not valid JSON: ...` or `pin "<name>" in pins.lock.json is malformed: ...`
+- Malformed lock: `pins.lock.json is not valid JSON: ...` or
+  `pin "<name>" in pins.lock.json is malformed: ...`
 - Bad `accept` value: the `@actions/core` boolean message.
 
 ## How to get to it (user POV)
@@ -24,10 +26,15 @@ ws=$(direnv exec . $S/new-workspace.sh fake);   echo '{"a": 1}' > "$ws/project/.
 ws=$(direnv exec . $S/new-workspace.sh fake);   direnv exec . $S/run-action.sh "$ws" accept=yes
 grep '^::error' "$ws/stdout.log"; cat "$ws/exit-code"
 ```
-Proof: `exit-code` is `1`, `stdout.log` has exactly the expected `::error::` line, and `outputs.txt` is empty.
 
-For no tack and no nix: `rm "$ws/bin/tack"`, then pass a PATH that has node but not nix (see Gotchas).
+Proof: `exit-code` is `1`, `stdout.log` has exactly the expected `::error::`
+line, and `outputs.txt` is empty.
+
+For no tack and no nix: `rm "$ws/bin/tack"`, then pass a PATH that has node but
+not nix (see Gotchas).
 
 ## Gotchas
 
-- `run-action.sh` runs `env PATH=... node`, so node is resolved from the *new* PATH. For the no-nix case, add node's dir to the PATH you pass: `PATH=$ws/bin:$(dirname "$(direnv exec . which node)"):/usr/bin:/bin`.
+- `run-action.sh` runs `env PATH=... node`, so node is resolved from the _new_
+  PATH. For the no-nix case, add node's dir to the PATH you pass:
+  `PATH=$ws/bin:$(dirname "$(direnv exec . which node)"):/usr/bin:/bin`.
