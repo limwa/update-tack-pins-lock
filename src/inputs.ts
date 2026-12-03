@@ -27,7 +27,8 @@ export const readInputs: Effect.Effect<Inputs, InvalidInput> = Effect.gen(
     const workspace = process.env['GITHUB_WORKSPACE'] ?? process.cwd()
     const tackDir = resolve(
       workspace,
-      core.getInput('tack-dir') || core.getInput('path-to-flake-dir') || '.tack'
+      core.getInput('tack-dir') ||
+        join(core.getInput('path-to-flake-dir'), '.tack')
     )
     const accept = yield* Effect.try({
       try: () =>

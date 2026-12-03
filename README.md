@@ -20,23 +20,23 @@ The action is a composite action. Its tack step runs `dist/index.js` with the
 runners have one.
 
 The directory in `tack-dir` must contain a `pins.toml` and sit inside the
-checkout, because the pull request step commits it with git.
+checkout, because the pull request step commits it with Git.
 
 ## Inputs
 
 These inputs control `tack update`:
 
-| Name                | Default               | Description                                                                                             |
-| ------------------- | --------------------- | ------------------------------------------------------------------------------------------------------- |
-| `tack-dir`          | `.tack`               | Directory that holds `pins.toml` and `pins.lock.json`, relative to the workspace.                       |
-| `pins`              | empty                 | Pins or groups to update, separated by commas or whitespace. Empty updates every pin.                   |
-| `exclude`           | empty                 | Pins or groups to leave alone, separated by commas or whitespace.                                       |
-| `inputs`            | empty                 | Deprecated alias of `pins` from `update-flake-lock`. Read only when `pins` is empty.                    |
-| `path-to-flake-dir` | empty                 | Deprecated alias of `tack-dir` from `update-flake-lock`. Read only when `tack-dir` is empty.            |
-| `accept`            | `false`               | Pass `--accept` to `tack update`, which relocks drifted pins.                                           |
-| `tack`              | `nixpkgs#tack`        | Nix installable to run when `tack` is not on `PATH`.                                                    |
-| `nix-options`       | empty                 | Options for the `nix` command that runs tack, separated by whitespace. Unused when `tack` is on `PATH`. |
-| `token`             | `${{ github.token }}` | Token that tack uses for the GitHub API as `GITHUB_TOKEN`, and that pushes and opens the pull request.  |
+| Name                | Default               | Description                                                                                                  |
+| ------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `tack-dir`          | `.tack`               | Directory that holds `pins.toml` and `pins.lock.json`, relative to the workspace.                            |
+| `pins`              | empty                 | Pins or groups to update, separated by commas or whitespace. Empty updates every pin.                        |
+| `exclude`           | empty                 | Pins or groups to leave alone, separated by commas or whitespace.                                            |
+| `inputs`            | empty                 | Deprecated alias of `pins` from `update-flake-lock`. Read only when `pins` is empty.                         |
+| `path-to-flake-dir` | empty                 | Deprecated, from `update-flake-lock`. When `tack-dir` is empty, the action uses `<path-to-flake-dir>/.tack`. |
+| `accept`            | `false`               | Pass `--accept` to `tack update`, which relocks drifted pins.                                                |
+| `tack`              | `nixpkgs#tack`        | Nix installable to run when `tack` is not on `PATH`.                                                         |
+| `nix-options`       | empty                 | Options for the `nix` command that runs tack, separated by whitespace. Unused when `tack` is on `PATH`.      |
+| `token`             | `${{ github.token }}` | Token that tack uses for the GitHub API as `GITHUB_TOKEN`, and that pushes and opens the pull request.       |
 
 These inputs control the pull request:
 
@@ -71,7 +71,7 @@ These inputs control the pull request:
 | `pull-request-url`       | URL of the pull request.                                                                   |
 | `pull-request-operation` | `created`, `updated`, or `closed`.                                                         |
 
-The action compares the lock file before and after `tack update` runs, and
+The action compares the lockfile before and after `tack update` runs, and
 `changed` is `true` when the file differs at all. It also writes `summary` to
 the job summary.
 
