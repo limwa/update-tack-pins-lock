@@ -23,7 +23,6 @@
     "format:write": "oxfmt",
     "format:check": "oxfmt --check",
     "lint": "oxlint",
-    "local-action": "local-action . dist/index.js .env",
     "typecheck": "tsc --build",
     "package": "rimraf ./dist && rolldown --config rolldown.config.js",
     "package:watch": "node --run package -- --watch",
@@ -38,7 +37,6 @@
     "effect": "^4.2.0"
   },
   "devDependencies": {
-    "@github/local-action": "^7.0.1",
     "@types/node": "^24.19.4",
     "@vitest/coverage-istanbul": "5.1.2",
     "oxfmt": "^0.81.0",
