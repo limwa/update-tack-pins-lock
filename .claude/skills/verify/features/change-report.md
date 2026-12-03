@@ -6,8 +6,8 @@ summary to the job summary.
 
 ## Sub-features
 
-- Updated pin: row `| \`name\` | updated | \`old7\` | \`new7\` | [compare](...)
-  |`, with a compare link for github pins.
+- Updated pin: row `| \`name\` | updated | \`old7\` | \`new7\` |
+  [compare](...) |`, with a compare link for github pins.
 - Added, removed, and `content changed` (same rev, other fields differ) rows.
   Rows sort by name.
 - Declared-only change: `changed=true` and summary
