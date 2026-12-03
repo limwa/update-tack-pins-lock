@@ -21,11 +21,10 @@ to the contents of the `dist` folder and it is expected that the bundle in
 | `tests/`             | Unit Tests                                               |
 | `tests/fixtures/`    | Unit Test Fixtures                                       |
 | `.env.example`       | Environment Variables Example for `@github/local-action` |
-| `.markdown-lint.yml` | Markdown Linter Configuration                            |
+| `.markdownlint.yaml` | Markdown Linter Configuration                            |
 | `.node-version`      | Node.js Version Configuration                            |
 | `.oxfmtrc.json`      | oxfmt Formatter Configuration                            |
 | `.oxlintrc.json`     | oxlint Linter Configuration                              |
-| `.yaml-lint.yml`     | YAML Linter Configuration                                |
 | `action.yml`         | GitHub Action Metadata                                   |
 | `flake.nix`          | Nix Development Shell                                    |
 | `LICENSE`            | License File                                             |
