@@ -212,8 +212,8 @@ describe('run', () => {
   })
 
   it('falls back to the update-flake-lock input names', async () => {
-    const other = join(project, 'nix')
-    mkdirSync(other)
+    const other = join(project, 'nix', '.tack')
+    mkdirSync(other, { recursive: true })
     writeFileSync(join(other, 'pins.toml'), '[inputs]\n')
     vi.stubEnv('INPUT_INPUTS', 'agenix disko')
     vi.stubEnv('INPUT_PATH-TO-FLAKE-DIR', 'nix')
@@ -221,7 +221,7 @@ describe('run', () => {
     await run()
 
     expect(tackArgs()).toEqual(['update', 'agenix', 'disko'])
-    expect(outputs()['tack-dir']).toBe('nix')
+    expect(outputs()['tack-dir']).toBe('nix/.tack')
   })
 
   it('prefers pins and tack-dir over the deprecated names', async () => {
