@@ -1,0 +1,14 @@
+{
+  "$declared": {
+    "flake-utils": "github:numtide/flake-utils?rev=cd489559845d81f673a12885576016c65cbe9363"
+  },
+  "flake-utils": {
+    "type": "github",
+    "owner": "numtide",
+    "repo": "flake-utils",
+    "rev": "cd489559845d81f673a12885576016c65cbe9363",
+    "narHash": "sha256-o7ey9gEilsxaifqJWnBDlYSKbNWYQYtKwDyXeZU2kaU=",
+    "lastModified": 1794427683,
+    "public": true
+  }
+}

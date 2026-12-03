@@ -16,8 +16,9 @@ inputs:
     default: ''
   path-to-flake-dir:
     description:
-      Deprecated. Use tack-dir. Read only when tack-dir is empty, so workflows
-      moving from update-flake-lock keep working.
+      Deprecated. Use tack-dir. When tack-dir is empty, the action uses
+      <path-to-flake-dir>/.tack, so workflows moving from update-flake-lock keep
+      working.
     required: false
     default: ''
   pins:
