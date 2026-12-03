@@ -1,5 +1,0 @@
-onlyBuiltDependencies:
-  - esbuild
-  - unrs-resolver
-overrides:
-  undici@6: ^6.29.1
