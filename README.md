@@ -20,7 +20,7 @@ The action is a composite action. Its tack step runs `dist/index.js` with the
 runners have one.
 
 The directory in `tack-dir` must contain a `pins.toml` and sit inside the
-checkout, because the pull request step commits it with git.
+checkout, because the pull request step commits it with Git.
 
 ## Inputs
 
@@ -71,7 +71,7 @@ These inputs control the pull request:
 | `pull-request-url`       | URL of the pull request.                                                                   |
 | `pull-request-operation` | `created`, `updated`, or `closed`.                                                         |
 
-The action compares the lock file before and after `tack update` runs, and
+The action compares the lockfile before and after `tack update` runs, and
 `changed` is `true` when the file differs at all. It also writes `summary` to
 the job summary.
 
