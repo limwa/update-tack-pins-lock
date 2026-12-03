@@ -76,5 +76,5 @@ jobs:
           echo "$SUMMARY"
           test "$CHANGED" = false
           test "$TACK_DIR" = tests/fixtures/action-project/.tack
-          test -z "$PR_OPERATION"
+          test "$PR_OPERATION" = none
           git diff --exit-code
