@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@effect/vitest'
 
 const action = readFileSync(new URL('../action.yml', import.meta.url), 'utf8')
 const [, inputsBlock = '', outputsBlock = '', runs = ''] =
@@ -15,9 +15,9 @@ const readByCode = [
     readdirSync(srcDir).flatMap((file) =>
       [
         ...readFileSync(new URL(file, srcDir), 'utf8').matchAll(
-          /getInput\('([\w-]+)'\)|list\('([\w-]+)'\)/g
+          /(?:Config\.\w+|inputList|optional)\('([a-z][a-z-]*)'/g
         )
-      ].map(([, a, b]) => a ?? b)
+      ].map(([, name]) => name)
     )
   )
 ]

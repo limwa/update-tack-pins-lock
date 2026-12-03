@@ -1,7 +1,14 @@
 import * as core from '@actions/core'
-import { Cause, Effect, Option } from 'effect'
-import { readFile } from 'node:fs/promises'
-import { join, relative } from 'node:path'
+import * as NodeServices from '@effect/platform-node/NodeServices'
+import {
+  Array as Arr,
+  Cause,
+  Effect,
+  FileSystem,
+  Option,
+  Path,
+  String as Str
+} from 'effect'
 import { readInputs } from './inputs.js'
 import { diffLocks, parseLock, renderSummary } from './lock.js'
 import { runTack } from './tack.js'
@@ -9,21 +16,23 @@ import { runTack } from './tack.js'
 const DECLARED_ONLY_SUMMARY =
   'No pins changed. Only the declared inputs in pins.lock.json changed.'
 
-const readLockText = (path: string) =>
-  Effect.tryPromise({
-    try: () => readFile(path, 'utf8'),
-    catch: (error) => error as NodeJS.ErrnoException
-  }).pipe(
-    Effect.catchIf(
-      (error) => error.code === 'ENOENT',
-      () => Effect.succeed('{}')
-    ),
-    Effect.orDie
+const readLockText = Effect.fnUntraced(
+  function* (path: string) {
+    const fs = yield* FileSystem.FileSystem
+    return yield* fs.readFileString(path)
+  },
+  Effect.catchReason(
+    'PlatformError',
+    'NotFound',
+    () => Effect.succeed('{}'),
+    Effect.die
   )
+)
 
-const program = Effect.gen(function* () {
+export const program = Effect.gen(function* () {
+  const path = yield* Path.Path
   const inputs = yield* readInputs
-  const lockPath = join(inputs.tackDir, 'pins.lock.json')
+  const lockPath = path.join(inputs.tackDir, 'pins.lock.json')
 
   const beforeText = yield* readLockText(lockPath)
   const before = yield* parseLock(beforeText)
@@ -41,12 +50,13 @@ const program = Effect.gen(function* () {
   yield* Effect.promise(() => core.summary.addRaw(summary, true).write())
   core.setOutput('changed', String(changed))
   core.setOutput('summary', summary)
-  core.setOutput('tack-dir', relative(inputs.workspace, inputs.tackDir))
+  core.setOutput('tack-dir', path.relative(inputs.workspace, inputs.tackDir))
   core.setOutput(
     'pr-body',
-    inputs.prBody.replaceAll('{{ summary }}', () => summary)
+    Arr.join(Str.split(inputs.prBody, '{{ summary }}'), summary)
   )
 }).pipe(
+  Effect.provide(NodeServices.layer),
   Effect.catchCause((cause) =>
     Effect.sync(() =>
       core.setFailed(
@@ -58,7 +68,3 @@ const program = Effect.gen(function* () {
     )
   )
 )
-
-export async function run() {
-  await Effect.runPromise(program)
-}

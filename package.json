@@ -27,23 +27,26 @@
     "package": "rimraf ./dist && rolldown --config rolldown.config.js",
     "package:watch": "node --run package -- --watch",
     "test": "vitest",
-    "all": "node --run format:write && node --run lint && node --run typecheck && node --run test && node --run package"
+    "all": "node --run format:write && node --run lint && node --run typecheck && node --run test && node --run package",
+    "prepare": "effect-tsgo patch --typescript --oxlint"
   },
   "license": "MIT",
   "dependencies": {
     "@actions/core": "^3.0.1",
-    "@actions/exec": "^3.0.0",
-    "@actions/io": "^3.0.2",
+    "@effect/platform-node": "4.2.0",
     "effect": "^4.2.0"
   },
   "devDependencies": {
+    "@effect/tsgo": "0.74.1",
+    "@effect/vitest": "4.2.0",
     "@types/node": "^24.19.4",
     "@vitest/coverage-istanbul": "5.1.2",
     "oxfmt": "^0.81.0",
-    "oxlint": "^1.96.0",
+    "oxlint": "1.95.0",
     "rimraf": "^6.1.4",
     "rolldown": "1.4.0",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "oxlint-tsgolint": "7.0.2009"
   }
 }

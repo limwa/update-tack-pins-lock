@@ -17,8 +17,9 @@ import {
   expect,
   it,
   vi
-} from 'vitest'
-import { run } from '../src/main.js'
+} from '@effect/vitest'
+import { Effect } from 'effect'
+import { program } from '../src/main.js'
 
 const OLD_REV = '60b6a60f2503f93d131b74c2f7f8600dc6ffbb28'
 const NEW_REV = '1111111aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
@@ -110,230 +111,270 @@ describe('run', () => {
     rmSync(root, { recursive: true, force: true })
   })
 
-  it('reports the pins tack updated', async () => {
-    tackRewritesLockTo(fixture.replace(OLD_REV, NEW_REV))
+  it.effect('reports the pins tack updated', () =>
+    Effect.gen(function* () {
+      tackRewritesLockTo(fixture.replace(OLD_REV, NEW_REV))
 
-    await run()
+      yield* program
 
-    const result = outputs()
-    expect(result['changed']).toBe('true')
-    expect(result['tack-dir']).toBe('.tack')
-    expect(result['summary']).toContain(
-      `| \`agenix\` | updated | \`60b6a60\` | \`1111111\` | [compare](https://github.com/ryantm/agenix/compare/${OLD_REV}...${NEW_REV}) |`
-    )
-    expect(readFileSync(stepSummary, 'utf8')).toContain(result['summary'])
-    expect(readFileSync(join(root, 'tack-dir'), 'utf8')).toBe(
-      join(project, '.tack')
-    )
-    expect(tackArgs()).toEqual(['update'])
-    expect(process.exitCode).toBeUndefined()
-  })
+      const result = outputs()
+      expect(result['changed']).toBe('true')
+      expect(result['tack-dir']).toBe('.tack')
+      expect(result['summary']).toContain(
+        `| \`agenix\` | updated | \`60b6a60\` | \`1111111\` | [compare](https://github.com/ryantm/agenix/compare/${OLD_REV}...${NEW_REV}) |`
+      )
+      expect(readFileSync(stepSummary, 'utf8')).toContain(result['summary'])
+      expect(readFileSync(join(root, 'tack-dir'), 'utf8')).toBe(
+        join(project, '.tack')
+      )
+      expect(tackArgs()).toEqual(['update'])
+      expect(process.exitCode).toBeUndefined()
+    })
+  )
 
-  it('reports no change when tack leaves the lock alone', async () => {
-    await run()
+  it.effect('reports no change when tack leaves the lock alone', () =>
+    Effect.gen(function* () {
+      yield* program
 
-    const result = outputs()
-    expect(result['changed']).toBe('false')
-    expect(result['summary']).toBe('No pins changed.')
-    expect(result['tack-dir']).toBe('.tack')
-  })
+      const result = outputs()
+      expect(result['changed']).toBe('false')
+      expect(result['summary']).toBe('No pins changed.')
+      expect(result['tack-dir']).toBe('.tack')
+    })
+  )
 
-  it('reports a lock change that only touches declared inputs', async () => {
-    tackRewritesLockTo(
-      fixture.replace('"github:ryantm/agenix"', '"github:ryantm/agenix/main"')
-    )
+  it.effect('reports a lock change that only touches declared inputs', () =>
+    Effect.gen(function* () {
+      tackRewritesLockTo(
+        fixture.replace('"github:ryantm/agenix"', '"github:ryantm/agenix/main"')
+      )
 
-    await run()
+      yield* program
 
-    const result = outputs()
-    expect(result['changed']).toBe('true')
-    expect(result['summary']).toBe(
-      'No pins changed. Only the declared inputs in pins.lock.json changed.'
-    )
-  })
+      const result = outputs()
+      expect(result['changed']).toBe('true')
+      expect(result['summary']).toBe(
+        'No pins changed. Only the declared inputs in pins.lock.json changed.'
+      )
+    })
+  )
 
-  it('passes the inputs to tack', async () => {
-    vi.stubEnv('INPUT_PINS', 'agenix, disko')
-    vi.stubEnv('INPUT_EXCLUDE', 'utils\nnixpkgs')
-    vi.stubEnv('INPUT_ACCEPT', 'true')
+  it.effect('passes the inputs to tack', () =>
+    Effect.gen(function* () {
+      vi.stubEnv('INPUT_PINS', 'agenix, disko')
+      vi.stubEnv('INPUT_EXCLUDE', 'utils\nnixpkgs')
+      vi.stubEnv('INPUT_ACCEPT', 'true')
 
-    await run()
+      yield* program
 
-    expect(tackArgs()).toEqual([
-      'update',
-      '--accept',
-      '--exclude=utils',
-      '--exclude=nixpkgs',
-      'agenix',
-      'disko'
-    ])
-  })
+      expect(tackArgs()).toEqual([
+        'update',
+        '--accept',
+        '--exclude=utils',
+        '--exclude=nixpkgs',
+        'agenix',
+        'disko'
+      ])
+    })
+  )
 
-  it('passes the token input to tack as GITHUB_TOKEN', async () => {
-    vi.stubEnv('INPUT_TOKEN', 'ghs_example')
+  it.effect('passes the token input to tack as GITHUB_TOKEN', () =>
+    Effect.gen(function* () {
+      vi.stubEnv('INPUT_TOKEN', 'ghs_example')
 
-    await run()
+      yield* program
 
-    expect(readFileSync(join(root, 'tack-token'), 'utf8')).toBe('ghs_example')
-  })
+      expect(readFileSync(join(root, 'tack-token'), 'utf8')).toBe('ghs_example')
+    })
+  )
 
-  it('puts nix-options before run when it falls back to nix', async () => {
-    rmSync(join(root, 'bin', 'tack'))
-    writeFileSync(join(root, 'bin', 'nix'), fakeTack)
-    chmodSync(join(root, 'bin', 'nix'), 0o755)
-    vi.stubEnv('PATH', join(root, 'bin'))
-    vi.stubEnv('INPUT_TACK', 'github:example/tack')
-    vi.stubEnv('INPUT_NIX-OPTIONS', '--option sandbox false\n--impure')
+  it.effect('puts nix-options before run when it falls back to nix', () =>
+    Effect.gen(function* () {
+      rmSync(join(root, 'bin', 'tack'))
+      writeFileSync(join(root, 'bin', 'nix'), fakeTack)
+      chmodSync(join(root, 'bin', 'nix'), 0o755)
+      vi.stubEnv('PATH', join(root, 'bin'))
+      vi.stubEnv('INPUT_TACK', 'github:example/tack')
+      vi.stubEnv('INPUT_NIX-OPTIONS', '--option sandbox false\n--impure')
 
-    await run()
+      yield* program
 
-    expect(tackArgs()).toEqual([
-      '--extra-experimental-features',
-      'nix-command flakes',
-      '--option',
-      'sandbox',
-      'false',
-      '--impure',
-      'run',
-      'github:example/tack',
-      '--',
-      'update'
-    ])
-  })
+      expect(tackArgs()).toEqual([
+        '--extra-experimental-features',
+        'nix-command flakes',
+        '--option',
+        'sandbox',
+        'false',
+        '--impure',
+        'run',
+        'github:example/tack',
+        '--',
+        'update'
+      ])
+    })
+  )
 
-  it('fills the summary into pr-body', async () => {
-    tackRewritesLockTo(fixture.replace(OLD_REV, NEW_REV))
-    vi.stubEnv('INPUT_PR-BODY', 'Pins moved.\n\n{{ summary }}\n')
+  it.effect('fills the summary into pr-body', () =>
+    Effect.gen(function* () {
+      tackRewritesLockTo(fixture.replace(OLD_REV, NEW_REV))
+      vi.stubEnv('INPUT_PR-BODY', 'Pins moved.\n\n{{ summary }}\n')
 
-    await run()
+      yield* program
 
-    const result = outputs()
-    expect(result['pr-body']).toBe(`Pins moved.\n\n${result['summary']}`)
-  })
+      const result = outputs()
+      expect(result['pr-body']).toBe(`Pins moved.\n\n${result['summary']}`)
+    })
+  )
 
-  it('falls back to the update-flake-lock input names', async () => {
-    const other = join(project, 'nix', '.tack')
-    mkdirSync(other, { recursive: true })
-    writeFileSync(join(other, 'pins.toml'), '[inputs]\n')
-    vi.stubEnv('INPUT_INPUTS', 'agenix disko')
-    vi.stubEnv('INPUT_PATH-TO-FLAKE-DIR', 'nix')
+  it.effect('falls back to the update-flake-lock input names', () =>
+    Effect.gen(function* () {
+      const other = join(project, 'nix', '.tack')
+      mkdirSync(other, { recursive: true })
+      writeFileSync(join(other, 'pins.toml'), '[inputs]\n')
+      vi.stubEnv('INPUT_INPUTS', 'agenix disko')
+      vi.stubEnv('INPUT_PATH-TO-FLAKE-DIR', 'nix')
 
-    await run()
+      yield* program
 
-    expect(tackArgs()).toEqual(['update', 'agenix', 'disko'])
-    expect(outputs()['tack-dir']).toBe('nix/.tack')
-  })
+      expect(tackArgs()).toEqual(['update', 'agenix', 'disko'])
+      expect(outputs()['tack-dir']).toBe('nix/.tack')
+    })
+  )
 
-  it('prefers pins and tack-dir over the deprecated names', async () => {
-    vi.stubEnv('INPUT_PINS', 'agenix')
-    vi.stubEnv('INPUT_INPUTS', 'disko')
-    vi.stubEnv('INPUT_TACK-DIR', '.tack')
-    vi.stubEnv('INPUT_PATH-TO-FLAKE-DIR', 'missing')
+  it.effect('prefers pins and tack-dir over the deprecated names', () =>
+    Effect.gen(function* () {
+      vi.stubEnv('INPUT_PINS', 'agenix')
+      vi.stubEnv('INPUT_INPUTS', 'disko')
+      vi.stubEnv('INPUT_TACK-DIR', '.tack')
+      vi.stubEnv('INPUT_PATH-TO-FLAKE-DIR', 'missing')
 
-    await run()
+      yield* program
 
-    expect(tackArgs()).toEqual(['update', 'agenix'])
-    expect(outputs()['tack-dir']).toBe('.tack')
-  })
+      expect(tackArgs()).toEqual(['update', 'agenix'])
+      expect(outputs()['tack-dir']).toBe('.tack')
+    })
+  )
 
-  it('reads the project from tack-dir', async () => {
-    const other = join(project, 'nested', 'pins')
-    mkdirSync(other, { recursive: true })
-    writeFileSync(join(other, 'pins.toml'), '[inputs]\n')
-    vi.stubEnv('INPUT_TACK-DIR', 'nested/pins')
+  it.effect('reads the project from tack-dir', () =>
+    Effect.gen(function* () {
+      const other = join(project, 'nested', 'pins')
+      mkdirSync(other, { recursive: true })
+      writeFileSync(join(other, 'pins.toml'), '[inputs]\n')
+      vi.stubEnv('INPUT_TACK-DIR', 'nested/pins')
 
-    await run()
+      yield* program
 
-    expect(readFileSync(join(root, 'tack-dir'), 'utf8')).toBe(other)
-    expect(outputs()['tack-dir']).toBe('nested/pins')
-  })
+      expect(readFileSync(join(root, 'tack-dir'), 'utf8')).toBe(other)
+      expect(outputs()['tack-dir']).toBe('nested/pins')
+    })
+  )
 
-  it('fails with the exit code when tack fails', async () => {
-    vi.stubEnv('FAKE_TACK_EXIT', '3')
+  it.effect('fails with the exit code when tack fails', () =>
+    Effect.gen(function* () {
+      vi.stubEnv('FAKE_TACK_EXIT', '3')
 
-    await run()
+      yield* program
 
-    expect(errors).toEqual([
-      expect.stringContaining('tack update failed with exit code 3')
-    ])
-    expect(process.exitCode).toBe(1)
-    expect(outputs()).toEqual({})
-  })
+      expect(errors).toEqual([
+        expect.stringContaining('tack update failed with exit code 3')
+      ])
+      expect(process.exitCode).toBe(1)
+      expect(outputs()).toEqual({})
+    })
+  )
 
-  it('fails without running tack when tack-dir has no pins.toml', async () => {
-    rmSync(join(project, '.tack', 'pins.toml'))
+  it.effect('fails without running tack when tack-dir has no pins.toml', () =>
+    Effect.gen(function* () {
+      rmSync(join(project, '.tack', 'pins.toml'))
 
-    await run()
+      yield* program
 
-    expect(errors).toEqual([expect.stringContaining('pins.toml')])
-    expect(process.exitCode).toBe(1)
-    expect(existsSync(join(root, 'tack-argv'))).toBe(false)
-  })
+      expect(errors).toEqual([expect.stringContaining('pins.toml')])
+      expect(process.exitCode).toBe(1)
+      expect(existsSync(join(root, 'tack-argv'))).toBe(false)
+    })
+  )
 
-  it('fails when neither tack nor nix is on PATH', async () => {
-    mkdirSync(join(root, 'empty'))
-    vi.stubEnv('PATH', join(root, 'empty'))
+  it.effect('fails when neither tack nor nix is on PATH', () =>
+    Effect.gen(function* () {
+      mkdirSync(join(root, 'empty'))
+      vi.stubEnv('PATH', join(root, 'empty'))
 
-    await run()
+      yield* program
 
-    expect(errors).toEqual([expect.stringMatching(/Neither tack nor nix/)])
-    expect(process.exitCode).toBe(1)
-  })
+      expect(errors).toEqual([
+        expect.stringMatching(
+          /^::error::Neither tack nor nix is on PATH\. [^%]*$/
+        )
+      ])
+      expect(process.exitCode).toBe(1)
+    })
+  )
 
-  it('treats every pin as added when the lock did not exist yet', async () => {
-    rmSync(lockPath())
-    tackRewritesLockTo(fixture)
+  it.effect('treats every pin as added when the lock did not exist yet', () =>
+    Effect.gen(function* () {
+      rmSync(lockPath())
+      tackRewritesLockTo(fixture)
 
-    await run()
+      yield* program
 
-    const result = outputs()
-    expect(result['changed']).toBe('true')
-    expect(result['summary']).toContain('4 pins changed.')
-    expect(result['summary']).toContain(
-      '| `agenix` | added | none | `60b6a60` |  |'
-    )
-  })
+      const result = outputs()
+      expect(result['changed']).toBe('true')
+      expect(result['summary']).toContain('4 pins changed.')
+      expect(result['summary']).toContain(
+        '| `agenix` | added | none | `60b6a60` |  |'
+      )
+    })
+  )
 
-  it('fails without running tack when accept is not a boolean', async () => {
-    vi.stubEnv('INPUT_ACCEPT', 'maybe')
+  it.effect('fails without running tack when accept is not a boolean', () =>
+    Effect.gen(function* () {
+      vi.stubEnv('INPUT_ACCEPT', 'maybe')
 
-    await run()
+      yield* program
 
-    expect(errors).toEqual([expect.stringContaining('accept')])
-    expect(process.exitCode).toBe(1)
-    expect(existsSync(join(root, 'tack-argv'))).toBe(false)
-  })
+      expect(errors).toEqual([expect.stringContaining('accept')])
+      expect(process.exitCode).toBe(1)
+      expect(existsSync(join(root, 'tack-argv'))).toBe(false)
+    })
+  )
 
-  it('fails when the lock written by tack is not valid', async () => {
-    tackRewritesLockTo('not json')
+  it.effect('fails when the lock written by tack is not valid', () =>
+    Effect.gen(function* () {
+      tackRewritesLockTo('not json')
 
-    await run()
+      yield* program
 
-    expect(errors).toEqual([expect.stringContaining('pins.lock.json')])
-    expect(process.exitCode).toBe(1)
-    expect(outputs()).toEqual({})
-  })
+      expect(errors).toEqual([expect.stringContaining('pins.lock.json')])
+      expect(process.exitCode).toBe(1)
+      expect(outputs()).toEqual({})
+    })
+  )
 
-  it('runs the tack installable through nix when tack is not on PATH', async () => {
-    const nixOnly = join(root, 'nix-only')
-    mkdirSync(nixOnly)
-    writeFileSync(join(nixOnly, 'nix'), fakeTack)
-    chmodSync(join(nixOnly, 'nix'), 0o755)
-    vi.stubEnv('PATH', nixOnly)
-    vi.stubEnv('INPUT_TACK', 'github:example/tack#tack')
-    vi.stubEnv('INPUT_PINS', 'agenix')
+  it.effect(
+    'runs the tack installable through nix when tack is not on PATH',
+    () =>
+      Effect.gen(function* () {
+        const nixOnly = join(root, 'nix-only')
+        mkdirSync(nixOnly)
+        writeFileSync(join(nixOnly, 'nix'), fakeTack)
+        chmodSync(join(nixOnly, 'nix'), 0o755)
+        vi.stubEnv('PATH', nixOnly)
+        vi.stubEnv('INPUT_TACK', 'github:example/tack#tack')
+        vi.stubEnv('INPUT_PINS', 'agenix')
 
-    await run()
+        yield* program
 
-    expect(tackArgs()).toEqual([
-      '--extra-experimental-features',
-      'nix-command flakes',
-      'run',
-      'github:example/tack#tack',
-      '--',
-      'update',
-      'agenix'
-    ])
-    expect(outputs()['changed']).toBe('false')
-  })
+        expect(tackArgs()).toEqual([
+          '--extra-experimental-features',
+          'nix-command flakes',
+          'run',
+          'github:example/tack#tack',
+          '--',
+          'update',
+          'agenix'
+        ])
+        expect(outputs()['changed']).toBe('false')
+      })
+  )
 })
