@@ -15,14 +15,12 @@ to the contents of the `dist` folder and it is expected that the bundle in
 | -------------------- | -------------------------------------------------------- |
 | `.devcontainer/`     | Development Container Configuration                      |
 | `.github/`           | GitHub Configuration                                     |
-| `.licenses/`         | License Information                                      |
 | `.vscode/`           | Visual Studio Code Configuration                         |
 | `dist/`              | Generated JavaScript Code                                |
 | `src/`               | TypeScript Source Code                                   |
 | `tests/`             | Unit Tests                                               |
 | `tests/fixtures/`    | Unit Test Fixtures                                       |
 | `.env.example`       | Environment Variables Example for `@github/local-action` |
-| `.licensed.yml`      | Licensed Configuration                                   |
 | `.markdown-lint.yml` | Markdown Linter Configuration                            |
 | `.node-version`      | Node.js Version Configuration                            |
 | `.oxfmtrc.json`      | oxfmt Formatter Configuration                            |

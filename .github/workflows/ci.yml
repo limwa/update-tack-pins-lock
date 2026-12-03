@@ -55,33 +55,26 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v23
 
-      - name: Create tack project
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          mkdir "$RUNNER_TEMP/project"
-          cd "$RUNNER_TEMP/project"
-          nix run nixpkgs#tack -- init
-          nix run nixpkgs#tack -- add flake-utils \
-            'github:numtide/flake-utils?rev=cd489559845d81f673a12885576016c65cbe9363'
-
-      # uses: ./ would also run create-pull-request, which this read-only
-      # job cannot do, so run the action's tack step the way action.yml does.
+      # The fixture's pin is already at its rev, so tack changes nothing and
+      # the pull request step has nothing to push. That keeps this job
+      # read-only while it runs every step of action.yml.
       - name: Update pins
         id: update
-        env:
-          INPUT_TACK-DIR: ${{ runner.temp }}/project/.tack
-          INPUT_TACK: nixpkgs#tack
-          INPUT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          INPUT_PR-BODY: '{{ summary }}'
-        run: node dist/index.js
+        uses: ./
+        with:
+          tack-dir: tests/fixtures/action-project/.tack
+          base: ${{ github.base_ref || github.ref_name }}
+          pr-body: '{{ summary }}'
 
       - name: Check that nothing changed
         env:
           CHANGED: ${{ steps.update.outputs.changed }}
           SUMMARY: ${{ steps.update.outputs.summary }}
-          PR_BODY: ${{ steps.update.outputs.pr-body }}
+          TACK_DIR: ${{ steps.update.outputs.tack-dir }}
+          PR_OPERATION: ${{ steps.update.outputs.pull-request-operation }}
         run: |
           echo "$SUMMARY"
           test "$CHANGED" = false
-          test "$PR_BODY" = "$SUMMARY"
+          test "$TACK_DIR" = tests/fixtures/action-project/.tack
+          test -z "$PR_OPERATION"
+          git diff --exit-code
