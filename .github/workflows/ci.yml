@@ -63,6 +63,9 @@ jobs:
         uses: ./
         with:
           tack-dir: tests/fixtures/action-project/.tack
+          # tack v2.0.0, pinned by commit so CI does not follow nixpkgs.
+          tack: github:manic-systems/tack/393ed432b3321a44a87e8a588552b51d5dad8f6e
+          nix-options: --accept-flake-config
           base: ${{ github.base_ref || github.ref_name }}
           pr-body: '{{ summary }}'
 
