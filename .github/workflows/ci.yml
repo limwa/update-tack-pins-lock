@@ -76,8 +76,19 @@ jobs:
           TACK_DIR: ${{ steps.update.outputs.tack-dir }}
           PR_OPERATION: ${{ steps.update.outputs.pull-request-operation }}
         run: |
+          failed=0
+          expect() {
+            if [ "$2" != "$3" ]; then
+              echo "::error::$1 is '$2', expected '$3'"
+              failed=1
+            fi
+          }
           echo "$SUMMARY"
-          test "$CHANGED" = false
-          test "$TACK_DIR" = tests/fixtures/action-project/.tack
-          test "$PR_OPERATION" = none
-          git diff --exit-code
+          expect changed "$CHANGED" false
+          expect tack-dir "$TACK_DIR" tests/fixtures/action-project/.tack
+          expect pull-request-operation "$PR_OPERATION" none
+          if ! git diff --exit-code; then
+            echo "::error::The action left changes in the working tree"
+            failed=1
+          fi
+          exit "$failed"
