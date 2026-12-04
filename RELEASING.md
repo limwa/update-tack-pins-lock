@@ -30,7 +30,7 @@ steps in order.
 
 1. Reads every check run on the commit and fails unless at least one exists and
    all of them are done. A check run must end as `success`, `skipped`, or
-   `neutral`. The Release run itself is not counted.
+   `neutral`. Runs of the Release workflow itself are not counted.
 1. Picks the version. It takes the highest tag that matches `vX.Y.Z` and applies
    the bump. If the commit already has a `vX.Y.Z` tag, it reuses that tag and
    ignores the bump.
@@ -39,8 +39,7 @@ steps in order.
 1. Creates the GitHub release with generated notes, unless a release for that
    tag exists.
 
-The workflow also sets the outputs `version` and `major`, and writes the result
-to the job summary.
+The workflow writes the released version to the job summary.
 
 The workflow does not wait for CI. If a check is still running, the run fails
 at once and names it. This includes CodeQL, which finishes after the other jobs.

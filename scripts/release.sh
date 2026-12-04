@@ -2,7 +2,7 @@
 # Tags and releases a commit. See RELEASING.md.
 #
 # Env: BUMP (major|minor|patch), GITHUB_REPOSITORY, SHA (default HEAD),
-# GITHUB_RUN_ID (optional, excludes the current run from the CI gate).
+# GITHUB_RUN_ID (optional, excludes this workflow's runs from the CI gate).
 set -euo pipefail
 
 die() {
@@ -21,13 +21,18 @@ version_tags() {
   git tag --list --sort=-v:refname "$@" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true
 }
 
-own_suite=null
+# Earlier release runs on this commit leave failed check runs behind, so the
+# gate skips every run of this workflow, not only the current one.
+release_suites='[]'
 if [[ -n "${GITHUB_RUN_ID:-}" ]]; then
-  own_suite=$(gh api "repos/$repo/actions/runs/$GITHUB_RUN_ID" | jq .check_suite_id)
+  run=$(gh api "repos/$repo/actions/runs/$GITHUB_RUN_ID")
+  release_suites=$(gh api --paginate \
+    "repos/$repo/actions/workflows/$(jq .workflow_id <<<"$run")/runs?head_sha=$SHA&per_page=100" |
+    jq -s --argjson own "$(jq .check_suite_id <<<"$run")" '[$own, .[].workflow_runs[].check_suite_id]')
 fi
 
 checks=$(gh api --paginate "repos/$repo/commits/$SHA/check-runs?per_page=100" |
-  jq -s --argjson own "$own_suite" '[.[].check_runs[] | select(.check_suite.id != $own)]')
+  jq -s --argjson skip "$release_suites" '[.[].check_runs[] | select(.check_suite.id | IN($skip[]) | not)]')
 names() { jq -r "[.[] | select($1) | .name] | join(\", \")" <<<"$checks"; }
 
 [[ $(jq length <<<"$checks") -gt 0 ]] || die "no checks on $SHA yet, wait for CI"
@@ -58,9 +63,6 @@ else
 fi
 
 echo "Released $VERSION, $MAJOR now points at ${SHA:0:7}"
-if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
-  printf 'version=%s\nmajor=%s\n' "$VERSION" "$MAJOR" >>"$GITHUB_OUTPUT"
-fi
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   echo "Released \`$VERSION\`. \`$MAJOR\` now points at \`${SHA:0:7}\`." >>"$GITHUB_STEP_SUMMARY"
 fi

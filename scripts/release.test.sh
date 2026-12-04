@@ -17,7 +17,8 @@ cat >"$tmp/bin/gh" <<'FAKE'
 #!/usr/bin/env bash
 echo "$*" >>"$FAKE_DIR/gh.log"
 case "$*" in
-"api repos/"*"/actions/runs/"*) echo '{"check_suite_id": 99}' ;;
+"api repos/"*"/actions/runs/"*) echo '{"check_suite_id": 99, "workflow_id": 7}' ;;
+"api --paginate repos/"*"/actions/workflows/7/runs?head_sha="*) cat "$FAKE_DIR/runs.json" ;;
 "api --paginate repos/"*"/commits/"*"/check-runs"*) cat "$FAKE_DIR/checks.json" ;;
 "release view "*) [[ -e "$FAKE_DIR/release-$3" ]] ;;
 "release create "*) touch "$FAKE_DIR/release-$3" ;;
@@ -56,15 +57,14 @@ setup() {
   head=$(git -C "$case_dir/work" rev-parse HEAD)
   older=$(git -C "$case_dir/work" rev-parse HEAD~)
   checks ci:completed:success:1
+  echo '{"workflow_runs": [{"check_suite_id": 99}]}' >"$FAKE_DIR/runs.json"
 }
 
 # release BUMP [env...]: runs the script in the clone, output in $out
 release() {
   out=$case_dir/out
-  : >"$case_dir/outputs"
   (cd "$case_dir/work" &&
-    env BUMP="$1" GITHUB_REPOSITORY=o/r GITHUB_RUN_ID=1 \
-      GITHUB_OUTPUT="$case_dir/outputs" "${@:2}" \
+    env BUMP="$1" GITHUB_REPOSITORY=o/r GITHUB_RUN_ID=1 "${@:2}" \
       "$root/scripts/release.sh") >"$out" 2>&1
 }
 
@@ -102,7 +102,6 @@ first_release_is_v1_0_0() {
   expect "creates" "$(creates)" 1
   expect "gh args" "$(grep '^release create' "$FAKE_DIR/gh.log")" \
     "release create v1.0.0 --verify-tag --generate-notes --title v1.0.0"
-  expect "outputs" "$(paste -sd' ' "$case_dir/outputs")" "version=v1.0.0 major=v1"
 }
 
 patch_moves_floating_tag() {
@@ -133,7 +132,6 @@ tagged_head_resumes() {
   expect "tags" "$(tag_names)" "v1 v1.2.4"
   expect "v1" "$(tag_sha v1)" "$head"
   expect "creates" "$(creates)" 1
-  expect "version output" "$(head -n 1 "$case_dir/outputs")" "version=v1.2.4"
 }
 
 existing_release_is_a_noop() {
@@ -151,9 +149,8 @@ failed_check_blocks() {
 }
 
 failure_on_second_page_blocks() {
-  checks ci:completed:success:1
-  checks codeql:completed:cancelled:2 | cat >/dev/null
-  cat "$FAKE_DIR/checks.json" >"$FAKE_DIR/page2.json"
+  checks codeql:completed:cancelled:2
+  cp "$FAKE_DIR/checks.json" "$FAKE_DIR/page2.json"
   checks ci:completed:success:1
   cat "$FAKE_DIR/page2.json" >>"$FAKE_DIR/checks.json"
   expect_fail major
@@ -169,6 +166,13 @@ running_check_blocks() {
 
 own_suite_is_ignored() {
   checks release:in_progress::99 ci:completed:success:1 lint:completed:skipped:2 docs:completed:neutral:3
+  release major
+  expect "v1.0.0" "$(tag_sha v1.0.0)" "$head"
+}
+
+earlier_release_runs_are_ignored() {
+  echo '{"workflow_runs": [{"check_suite_id": 98}, {"check_suite_id": 99}]}' >"$FAKE_DIR/runs.json"
+  checks release:completed:failure:98 release:in_progress::99 ci:completed:success:1
   release major
   expect "v1.0.0" "$(tag_sha v1.0.0)" "$head"
 }
@@ -203,6 +207,7 @@ run_case failed_check_blocks
 run_case failure_on_second_page_blocks
 run_case running_check_blocks
 run_case own_suite_is_ignored
+run_case earlier_release_runs_are_ignored
 run_case only_own_suite_blocks
 run_case no_checks_block
 run_case invalid_bump_fails
