@@ -22,3 +22,11 @@ MD030:
 # Code block style
 MD046:
   style: fenced
+
+# Allow the div that centers the README header
+MD033:
+  allowed_elements: [div]
+
+# Let the centered header wrap the top-level heading
+MD041:
+  allow_preamble: true
