@@ -39,7 +39,7 @@ const world = (setup: World = {}) => {
   }
 
   const git = Git.of({
-    versionTags: Effect.sync(() => [...tags.keys()]),
+    tags: Effect.sync(() => [...tags.keys()]),
     tagsAt: (sha) =>
       Effect.sync(() =>
         Arr.map(

@@ -91,7 +91,7 @@ describe('Git', () => {
       yield* repo.tag('v1', repo.second)
       yield* repo.tag('latest', repo.second)
 
-      const all = yield* repo.service.versionTags
+      const all = yield* repo.service.tags
       assert.deepStrictEqual(Arr.sort(all, Order.String), [
         'latest',
         'v1',

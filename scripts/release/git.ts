@@ -18,7 +18,7 @@ export class Git extends Context.Service<
   Git,
   {
     // Every tag in the repository, as git prints them.
-    readonly versionTags: Effect.Effect<readonly string[], GitError>
+    readonly tags: Effect.Effect<readonly string[], GitError>
     tagsAt(sha: string): Effect.Effect<readonly string[], GitError>
     // The full commit sha that `ref` names.
     resolve(ref: string): Effect.Effect<string, GitError>
@@ -70,7 +70,7 @@ export class Git extends Context.Service<
           Arr.filter(Str.split(output, '\n'), Str.isNonEmpty)
 
         return Git.of({
-          versionTags: Effect.map(run(['tag', '--list']), lines),
+          tags: Effect.map(run(['tag', '--list']), lines),
           tagsAt: (sha) =>
             Effect.map(run(['tag', '--list', '--points-at', sha]), lines),
           resolve: (ref) =>

@@ -40,9 +40,7 @@ export const release = Effect.fn('release')(function* (input: ReleaseInput) {
   const next = yield* Option.match(latestVersion(yield* git.tagsAt(sha)), {
     onSome: Effect.succeed,
     onNone: () =>
-      Effect.map(git.versionTags, (tags) =>
-        bumpVersion(latestVersion(tags), bump)
-      )
+      Effect.map(git.tags, (tags) => bumpVersion(latestVersion(tags), bump))
   })
   const version = versionTag(next)
   const major = majorTag(next)
