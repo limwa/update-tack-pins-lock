@@ -11,7 +11,9 @@ workflows:
     '.github/workflows/ci.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'
+        - 'crazy-max/ghaction-import-gpg@2dc316deee8e90f13e1a351ab510b4d5bc0c82cd'
         - 'determinatesystems/nix-installer-action@v23'
+        - 'peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1'
         - 'pnpm/action-setup@v6.1.1'
     '.github/workflows/codeql-analysis.yml':
         - 'actions/checkout@v7.0.1'

@@ -1,0 +1,5 @@
+# actionlint does not know gh actions-lock's `uses: $/` same-repo syntax yet.
+paths:
+  .github/workflows/ci.yml:
+    ignore:
+      - 'specifying action "\$/" in invalid format'
