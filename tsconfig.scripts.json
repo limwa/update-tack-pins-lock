@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/scripts",
+    "tsBuildInfoFile": "./out-tsc/scripts/tsconfig.scripts.tsbuildinfo",
+
+    // Node runs these files directly with type stripping, so imports keep
+    // their .ts extension and type-only imports must say so.
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "forceConsistentCasingInFileNames": true,
+    "types": ["vitest", "vitest/importMeta", "node"]
+  },
+  "include": ["scripts/**/*.ts"]
+}
