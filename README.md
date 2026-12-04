@@ -56,7 +56,7 @@ See [Migrating from `update-flake-lock`](#migrating-from-update-flake-lock).
        steps:
          - uses: actions/checkout@v6
          - uses: DeterminateSystems/nix-installer-action@v23
-         - uses: limwa/update-tack-pins-lock@main
+         - uses: limwa/update-tack-pins-lock@v1
            with:
              pr-title: 'Update tack pins'
              pr-labels: |
@@ -95,7 +95,7 @@ pins or groups. Set `exclude` to skip pins or groups. Separate names with commas
 or spaces.
 
 ```yaml
-- uses: limwa/update-tack-pins-lock@main
+- uses: limwa/update-tack-pins-lock@v1
   with:
     pins: nixpkgs home-manager
     exclude: some-slow-pin
@@ -108,7 +108,7 @@ different directory, relative to the repository root. The directory must be
 inside the checkout.
 
 ```yaml
-- uses: limwa/update-tack-pins-lock@main
+- uses: limwa/update-tack-pins-lock@v1
   with:
     tack-dir: nix/tack
 ```
@@ -120,7 +120,7 @@ in the lock. By default, `tack update` stops with an error. Set `accept` to
 relock drifted pins, so that they show up in the pull request instead.
 
 ```yaml
-- uses: limwa/update-tack-pins-lock@main
+- uses: limwa/update-tack-pins-lock@v1
   with:
     accept: true
 ```
@@ -132,7 +132,7 @@ Nix. Set `tack` to run a different Nix installable, and `nix-options` to pass
 options to the `nix` command:
 
 ```yaml
-- uses: limwa/update-tack-pins-lock@main
+- uses: limwa/update-tack-pins-lock@v1
   with:
     tack: github:manic-systems/tack
     nix-options: --option sandbox false
@@ -141,7 +141,7 @@ options to the `nix` command:
 ### Customize the pull request
 
 ```yaml
-- uses: limwa/update-tack-pins-lock@main
+- uses: limwa/update-tack-pins-lock@v1
   with:
     pr-title: 'Update tack pins'
     pr-body: |
@@ -166,7 +166,7 @@ options to the `nix` command:
 ### Set the commit author
 
 ```yaml
-- uses: limwa/update-tack-pins-lock@main
+- uses: limwa/update-tack-pins-lock@v1
   with:
     git-author-name: Jane Author
     git-author-email: jane@example.com
@@ -180,7 +180,7 @@ Store your GPG private key and its passphrase as repository secrets, then pass
 them to the action:
 
 ```yaml
-- uses: limwa/update-tack-pins-lock@main
+- uses: limwa/update-tack-pins-lock@v1
   with:
     sign-commits: true
     gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
@@ -196,7 +196,7 @@ and committer. The action ignores the `git-*` inputs.
 Give the step an `id` to read its [outputs](#outputs):
 
 ```yaml
-- uses: limwa/update-tack-pins-lock@main
+- uses: limwa/update-tack-pins-lock@v1
   id: update
 - name: Print PR number
   if: steps.update.outputs.changed == 'true'
@@ -216,7 +216,7 @@ the default `GITHUB_TOKEN`. You have two options:
   `token`:
 
   ```yaml
-  - uses: limwa/update-tack-pins-lock@main
+  - uses: limwa/update-tack-pins-lock@v1
     with:
       token: ${{ secrets.GH_TOKEN_FOR_UPDATES }}
   ```
@@ -287,7 +287,7 @@ have flake inputs to update, keep `update-flake-lock` as well.
    - uses: actions/checkout@v6
    - uses: DeterminateSystems/nix-installer-action@v23
 -  - uses: DeterminateSystems/update-flake-lock@main
-+  - uses: limwa/update-tack-pins-lock@main
++  - uses: limwa/update-tack-pins-lock@v1
 ```
 
 ### 2. Rename `inputs` to `pins`
@@ -357,3 +357,5 @@ pnpm run all
 `pnpm run all` formats, lints, type checks, tests, and bundles the action into
 `dist/index.js`. Commit the bundle with your change. The
 `Check Transpiled JavaScript` workflow fails when `dist/` is out of date.
+
+Maintainers cut releases as described in [RELEASING.md](RELEASING.md).

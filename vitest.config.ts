@@ -14,7 +14,7 @@ export default defineConfig(() => ({
     watch: false,
     globals: false,
     environment: 'node',
-    include: ['tests/**/*.spec.ts'],
+    include: ['tests/**/*.spec.ts', 'scripts/**/*.test.ts'],
     reporters: ['default'],
     coverage: {
       enabled: true,
