@@ -2,7 +2,7 @@ name: Update tack pins
 
 on:
   schedule:
-    - cron: '0 0 * * 0' # weekly, Sunday 00:00 UTC
+    - cron: '32 18 * * 0' # weekly, Sunday 18:32 UTC
   workflow_dispatch:
 
 permissions:
