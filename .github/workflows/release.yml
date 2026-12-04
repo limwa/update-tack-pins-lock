@@ -1,0 +1,42 @@
+# Cuts a release. Run it from the Actions tab on main and pick the version
+# bump. The workflow checks that CI on the commit is finished and green, pushes
+# the vX.Y.Z tag and moves the floating vX tag, then creates a GitHub release
+# with generated notes. See RELEASING.md.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version part to bump
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Tag and Release
+        env:
+          BUMP: ${{ inputs.bump }}
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/release.sh
