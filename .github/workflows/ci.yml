@@ -92,14 +92,3 @@ jobs:
             failed=1
           fi
           exit "$failed"
-
-  test-release:
-    name: Release Script Tests
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-
-      - name: Test
-        run: scripts/release.test.sh

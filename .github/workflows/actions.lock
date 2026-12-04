@@ -27,6 +27,8 @@ workflows:
         - 'raven-actions/actionlint@v2.3.0'
     '.github/workflows/release.yml':
         - 'actions/checkout@v7.0.1'
+        - 'actions/setup-node@v7.2.0'
+        - 'pnpm/action-setup@v6.1.1'
     '.github/workflows/update-lockfile.yaml':
         - 'actions/checkout@v7.0.1'
         - 'determinatesystems/nix-installer-action@v23'

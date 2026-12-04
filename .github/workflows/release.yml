@@ -1,7 +1,7 @@
 # Cuts a release. Run it from the Actions tab on main and pick the version
-# bump. The workflow checks that CI on the commit is finished and green, pushes
-# the vX.Y.Z tag and moves the floating vX tag, then creates a GitHub release
-# with generated notes. See RELEASING.md.
+# bump. The workflow runs scripts/release/main.ts, which checks that CI on the
+# commit is finished and green, pushes the vX.Y.Z tag and moves the floating vX
+# tag, then creates a GitHub release with generated notes. See RELEASING.md.
 name: Release
 
 on:
@@ -35,8 +35,20 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install Dependencies
+        run: pnpm install
+
       - name: Tag and Release
         env:
           BUMP: ${{ inputs.bump }}
           GH_TOKEN: ${{ github.token }}
-        run: scripts/release.sh
+        run: node scripts/release/main.ts
