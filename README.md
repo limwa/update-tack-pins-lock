@@ -1,99 +1,50 @@
-# Update tack pins lock
+<div align="center">
 
-A GitHub Action that runs
-[`tack update`](https://github.com/manic-systems/tack), reports which pins in
-`.tack/pins.lock.json` changed, and opens a pull request with the changes
-through
-[`peter-evans/create-pull-request`](https://github.com/peter-evans/create-pull-request).
-Its inputs follow
-[`DeterminateSystems/update-flake-lock`](https://github.com/DeterminateSystems/update-flake-lock).
+# 🔄 Update tack pins lock
 
-## Requirements
+**Keep your [tack](https://github.com/manic-systems/tack) pins up to date with
+a pull request, on a schedule.**
 
-The action runs `tack` from `PATH` when it finds one. Otherwise it runs
-`nix run nixpkgs#tack`, so the job needs nix. The action does not install nix.
-Add a nix installer step before it, such as
-[`DeterminateSystems/nix-installer-action`](https://github.com/DeterminateSystems/nix-installer-action).
+[![CI](https://github.com/limwa/update-tack-pins-lock/actions/workflows/ci.yml/badge.svg)](https://github.com/limwa/update-tack-pins-lock/actions/workflows/ci.yml)
+[![Check dist](https://github.com/limwa/update-tack-pins-lock/actions/workflows/check-dist.yml/badge.svg)](https://github.com/limwa/update-tack-pins-lock/actions/workflows/check-dist.yml)
+[![License](https://img.shields.io/github/license/limwa/update-tack-pins-lock)](LICENSE)
 
-The action is a composite action. Its tack step runs `dist/index.js` with the
-`node` on the runner's `PATH`, which must be Node.js 20 or later. GitHub-hosted
-runners have one.
+</div>
 
-The directory in `tack-dir` must contain a `pins.toml` and sit inside the
-checkout, because the pull request step commits it with Git.
+---
 
-## Inputs
+## ✨ What it does
 
-These inputs control `tack update`:
+1. 📥 Runs `tack update` on your repository.
+2. 🔍 Compares `pins.lock.json` before and after, and lists every pin that moved.
+3. 📬 Opens (or updates) a pull request with the changes and a table of what
+   changed, with compare links for GitHub pins.
 
-| Name                | Default               | Description                                                                                                  |
-| ------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `tack-dir`          | `.tack`               | Directory that holds `pins.toml` and `pins.lock.json`, relative to the workspace.                            |
-| `pins`              | empty                 | Pins or groups to update, separated by commas or whitespace. Empty updates every pin.                        |
-| `exclude`           | empty                 | Pins or groups to leave alone, separated by commas or whitespace.                                            |
-| `inputs`            | empty                 | Deprecated alias of `pins` from `update-flake-lock`. Read only when `pins` is empty.                         |
-| `path-to-flake-dir` | empty                 | Deprecated, from `update-flake-lock`. When `tack-dir` is empty, the action uses `<path-to-flake-dir>/.tack`. |
-| `accept`            | `false`               | Pass `--accept` to `tack update`, which relocks drifted pins.                                                |
-| `tack`              | `nixpkgs#tack`        | Nix installable to run when `tack` is not on `PATH`.                                                         |
-| `nix-options`       | empty                 | Options for the `nix` command that runs tack, separated by whitespace. Unused when `tack` is on `PATH`.      |
-| `token`             | `${{ github.token }}` | Token that tack uses for the GitHub API as `GITHUB_TOKEN`, and that pushes and opens the pull request.       |
+If nothing changed, no pull request is opened.
 
-These inputs control the pull request:
+> [!TIP]
+> Coming from
+> [`update-flake-lock`](https://github.com/DeterminateSystems/update-flake-lock)?
+> The inputs work the same way, so most workflows move over with few edits.
 
-| Name                  | Default                                        | Description                                                                  |
-| --------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------- |
-| `commit-msg`          | `pins.lock.json: Update`                       | Commit message.                                                              |
-| `base`                | checked-out branch                             | Base branch of the pull request.                                             |
-| `branch`              | `update_tack_pins_lock_action`                 | Branch of the pull request.                                                  |
-| `push-to-fork`        | empty                                          | Fork, as `owner/repo-fork`, to push the branch to.                           |
-| `pr-title`            | `pins.lock.json: Update`                       | Title of the pull request.                                                   |
-| `pr-body`             | short note with the summary                    | Body of the pull request. `{{ summary }}` becomes the table of changed pins. |
-| `pr-labels`           | empty                                          | Labels, separated by commas or newlines.                                     |
-| `pr-assignees`        | empty                                          | Assignees, separated by commas or newlines.                                  |
-| `pr-reviewers`        | empty                                          | Reviewers to request, separated by commas or newlines.                       |
-| `git-author-name`     | `github-actions[bot]`                          | Commit author name. Ignored when `sign-commits` is `true`.                   |
-| `git-author-email`    | `github-actions[bot]@users.noreply.github.com` | Commit author email. Ignored when `sign-commits` is `true`.                  |
-| `git-committer-name`  | `github-actions[bot]`                          | Committer name. Ignored when `sign-commits` is `true`.                       |
-| `git-committer-email` | `github-actions[bot]@users.noreply.github.com` | Committer email. Ignored when `sign-commits` is `true`.                      |
-| `sign-commits`        | `false`                                        | Sign the commit with GPG. The key's identity becomes author and committer.   |
-| `gpg-private-key`     | empty                                          | GPG private key that signs the commit.                                       |
-| `gpg-fingerprint`     | empty                                          | Fingerprint of the GPG subkey to use.                                        |
-| `gpg-passphrase`      | empty                                          | Passphrase of the GPG private key.                                           |
+## 🚀 Quick start
 
-## Outputs
+### 1. Allow Actions to open pull requests
 
-| Name                     | Description                                                                                |
-| ------------------------ | ------------------------------------------------------------------------------------------ |
-| `changed`                | `true` when `pins.lock.json` differs after the update. Otherwise `false`.                  |
-| `summary`                | Markdown table of the changed pins. GitHub pins get a compare link between the two revs.   |
-| `tack-dir`               | The tack directory relative to the workspace, which holds every file `tack update` writes. |
-| `pull-request-number`    | Number of the pull request.                                                                |
-| `pull-request-url`       | URL of the pull request.                                                                   |
-| `pull-request-operation` | `created`, `updated`, or `closed`.                                                         |
+In your repository, go to **Settings → Actions → General** and enable **Allow
+GitHub Actions to create and approve pull requests**.
 
-The action compares the lockfile before and after `tack update` runs, and
-`changed` is `true` when the file differs at all. It also writes `summary` to
-the job summary.
+### 2. Add the workflow
 
-`tack update` writes more than the lock. It also vendors patch files, writes
-`diffs/*.diff`, and can rewrite `pins.toml` and `default.nix`. The pull request
-commits everything under `tack-dir` and nothing else.
-
-When a pin fails or drifts, tack saves the pins that did work and then exits
-non-zero. The step fails before it opens a pull request, and the checkout keeps
-the partly updated lock. Do not put `continue-on-error` on the step.
-
-## Example
-
-This workflow opens a pull request every Monday, or on demand, when a pin moved.
+Create `.github/workflows/update-tack-pins.yml`:
 
 ```yaml
 name: Update tack pins
 
 on:
   schedule:
-    - cron: '0 6 * * 1'
-  workflow_dispatch:
+    - cron: '0 6 * * 1' # every Monday at 06:00 UTC
+  workflow_dispatch: # lets you run it by hand
 
 permissions:
   contents: write
@@ -103,31 +54,199 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@v23
-
-      - name: Update pins
-        uses: OWNER/update-tack-pins-lock-action@v1
+      - uses: actions/checkout@v6
+      - uses: DeterminateSystems/nix-installer-action@v23
+      - uses: limwa/update-tack-pins-lock@main
         with:
           pr-labels: dependencies
 ```
 
-Replace `OWNER` with the account that hosts this action.
+### 3. Done 🎉
 
-## Permissions
+Every Monday you get a pull request like this one when a pin moved:
 
-The job needs `contents: write` to push the branch and `pull-requests: write` to
-open the pull request. Enable **Allow GitHub Actions to create and approve pull
-requests** in the repository settings, or the pull request step fails.
+> **pins.lock.json: Update**
+>
+> Automated changes by the update-tack-pins-lock action.
+>
+> | Pin       | Change  | Old       | New       | Compare |
+> | --------- | ------- | --------- | --------- | ------- |
+> | `nixpkgs` | updated | `1a2b3c4` | `5d6e7f8` | compare |
 
-Pull requests opened with the default `GITHUB_TOKEN` do not start other
-workflows. Pass a personal access token or a GitHub App token as `token` if you
-want CI to run on them.
+To try it now, open the **Actions** tab, pick **Update tack pins**, and click
+**Run workflow**.
 
-## Development
+## 📋 Requirements
+
+| What        | Why                                                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| A `.tack/` folder with `pins.toml` | The action updates the pins in it. Use `tack-dir` if yours lives elsewhere. It must be inside the checkout.            |
+| Nix         | The action runs `nix run nixpkgs#tack` unless `tack` is already on `PATH`. It does not install Nix for you.                           |
+| Node.js 20+ | The action runs on the runner's `node`. GitHub-hosted runners already have it.                                                        |
+
+## 🧩 Common recipes
+
+<details>
+<summary><b>Update only some pins</b></summary>
+
+```yaml
+- uses: limwa/update-tack-pins-lock@main
+  with:
+    pins: nixpkgs home-manager
+    exclude: some-slow-pin
+```
+
+Pins and groups are separated by commas or spaces.
+
+</details>
+
+<details>
+<summary><b>Run CI on the pull request</b></summary>
+
+GitHub does not start other workflows on pull requests opened with the default
+`GITHUB_TOKEN`. Pass a personal access token or a GitHub App token instead:
+
+```yaml
+- uses: limwa/update-tack-pins-lock@main
+  with:
+    token: ${{ secrets.PINS_UPDATE_TOKEN }}
+```
+
+Without one, close and reopen the pull request to start CI.
+
+</details>
+
+<details>
+<summary><b>Use a tack folder other than <code>.tack</code></b></summary>
+
+```yaml
+- uses: limwa/update-tack-pins-lock@main
+  with:
+    tack-dir: nix/tack
+```
+
+</details>
+
+<details>
+<summary><b>Relock pins that drifted</b></summary>
+
+```yaml
+- uses: limwa/update-tack-pins-lock@main
+  with:
+    accept: true
+```
+
+This passes `--accept` to `tack update`.
+
+</details>
+
+<details>
+<summary><b>Sign the commit with GPG</b></summary>
+
+```yaml
+- uses: limwa/update-tack-pins-lock@main
+  with:
+    sign-commits: true
+    gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+    gpg-passphrase: ${{ secrets.GPG_PASSPHRASE }}
+```
+
+The key's identity becomes the commit author and committer.
+
+</details>
+
+<details>
+<summary><b>Use the outputs in a later step</b></summary>
+
+```yaml
+- uses: limwa/update-tack-pins-lock@main
+  id: pins
+- if: steps.pins.outputs.changed == 'true'
+  run: echo "Opened ${{ steps.pins.outputs.pull-request-url }}"
+```
+
+</details>
+
+## ⚙️ Inputs
+
+Every input is optional.
+
+### Updating pins
+
+| Name          | Default               | Description                                                                                 |
+| ------------- | --------------------- | ------------------------------------------------------------------------------------------- |
+| `tack-dir`    | `.tack`               | Folder with `pins.toml` and `pins.lock.json`, relative to the workspace.                    |
+| `pins`        | _all pins_            | Pins or groups to update, separated by commas or spaces.                                    |
+| `exclude`     | _none_                | Pins or groups to leave alone, separated by commas or spaces.                               |
+| `accept`      | `false`               | Pass `--accept` to `tack update`, which relocks drifted pins.                               |
+| `tack`        | `nixpkgs#tack`        | Nix installable to run when `tack` is not on `PATH`.                                        |
+| `nix-options` | _none_                | Extra options for the `nix` command that runs tack.                                         |
+| `token`       | `${{ github.token }}` | Token tack uses for the GitHub API, and that pushes the branch and opens the pull request. |
+
+### Pull request
+
+| Name           | Default                        | Description                                                         |
+| -------------- | ------------------------------ | ------------------------------------------------------------------- |
+| `pr-title`     | `pins.lock.json: Update`       | Title of the pull request.                                          |
+| `pr-body`      | _short note with the summary_  | Body of the pull request. `{{ summary }}` becomes the changes table. |
+| `pr-labels`    | _none_                         | Labels, separated by commas or newlines.                            |
+| `pr-assignees` | _none_                         | Assignees, separated by commas or newlines.                         |
+| `pr-reviewers` | _none_                         | Reviewers, separated by commas or newlines.                         |
+| `commit-msg`   | `pins.lock.json: Update`       | Commit message.                                                     |
+| `base`         | _checked-out branch_           | Branch to merge into.                                               |
+| `branch`       | `update_tack_pins_lock_action` | Branch that holds the changes.                                      |
+| `push-to-fork` | _none_                         | Fork, as `owner/repo-fork`, to push the branch to.                  |
+
+<details>
+<summary><b>Commit identity and signing</b></summary>
+
+| Name                  | Default                                        | Description                                                    |
+| --------------------- | ---------------------------------------------- | -------------------------------------------------------------- |
+| `git-author-name`     | `github-actions[bot]`                          | Commit author name. Ignored when `sign-commits` is `true`.     |
+| `git-author-email`    | `github-actions[bot]@users.noreply.github.com` | Commit author email. Ignored when `sign-commits` is `true`.    |
+| `git-committer-name`  | `github-actions[bot]`                          | Committer name. Ignored when `sign-commits` is `true`.         |
+| `git-committer-email` | `github-actions[bot]@users.noreply.github.com` | Committer email. Ignored when `sign-commits` is `true`.        |
+| `sign-commits`        | `false`                                        | Sign the commit with GPG.                                      |
+| `gpg-private-key`     | _none_                                         | GPG private key that signs the commit.                         |
+| `gpg-fingerprint`     | _none_                                         | Fingerprint of the GPG subkey to use.                          |
+| `gpg-passphrase`      | _none_                                         | Passphrase of the GPG private key.                             |
+
+</details>
+
+<details>
+<summary><b>Deprecated inputs from <code>update-flake-lock</code></b></summary>
+
+| Name                | Use instead | Behavior                                                       |
+| ------------------- | ----------- | -------------------------------------------------------------- |
+| `inputs`            | `pins`      | Read only when `pins` is empty.                                |
+| `path-to-flake-dir` | `tack-dir`  | When `tack-dir` is empty, the action uses `<this>/.tack`.      |
+
+</details>
+
+## 📤 Outputs
+
+| Name                     | Description                                                          |
+| ------------------------ | -------------------------------------------------------------------- |
+| `changed`                | `true` when `pins.lock.json` changed, otherwise `false`.             |
+| `summary`                | Markdown table of changed pins. Also written to the job summary.     |
+| `tack-dir`               | The tack folder, relative to the workspace.                          |
+| `pull-request-number`    | Number of the pull request.                                          |
+| `pull-request-url`       | URL of the pull request.                                             |
+| `pull-request-operation` | `created`, `updated`, or `closed`.                                   |
+
+## ❓ Good to know
+
+- **What gets committed?** Everything under `tack-dir` and nothing else. Besides
+  the lock, `tack update` can vendor patches, write `diffs/*.diff`, and rewrite
+  `pins.toml` and `default.nix`.
+- **What if a pin fails?** Tack saves the pins that worked and exits with an
+  error. The step fails and no pull request is opened. Do not set
+  `continue-on-error` on it.
+- **The pull request step fails with a permissions error.** Check the
+  `permissions` block in your workflow and the repository setting from
+  [step 1](#1-allow-actions-to-open-pull-requests).
+
+## 🛠️ Contributing
 
 Use the `flake.nix` development shell, or install Node.js 24 and corepack.
 
@@ -137,5 +256,5 @@ pnpm run all
 ```
 
 `pnpm run all` formats, lints, type checks, tests, and bundles the action into
-`dist/index.js`. Commit the bundle. The `Check Transpiled JavaScript` workflow
-fails when `dist/` is out of date.
+`dist/index.js`. Commit the bundle, since the `Check Transpiled JavaScript`
+workflow fails when `dist/` is out of date.
