@@ -1,20 +1,10 @@
 {
   description = "A basic flake for Node.js development in Nix and NixOS";
 
-  inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    utils.url = "github:limwa/nix-flake-utils";
-
-    # Needed for shell.nix
-    flake-compat.url = "github:edolstra/flake-compat";
-  };
-
-  outputs = {
-    self,
-    nixpkgs,
-    utils,
-    ...
-  }:
+  # Inputs are pinned with tack, in ./.tack
+  outputs = {self, ...} @ args: let
+    inherit ((import ./.tack) {overrides = args.tackOverrides or {};}) nixpkgs utils;
+  in
     utils.lib.mkFlakeWith {
       forEachSystem = system: {
         outputs = utils.lib.forSystem self system;

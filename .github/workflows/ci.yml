@@ -18,13 +18,13 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Install pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@v6.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -50,7 +50,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v23
@@ -60,7 +60,7 @@ jobs:
       # read-only while it runs every step of action.yml.
       - name: Update pins
         id: update
-        uses: ./
+        uses: $/
         with:
           tack-dir: tests/fixtures/action-project/.tack
           # tack v2.0.0, pinned by commit so CI does not follow nixpkgs.
