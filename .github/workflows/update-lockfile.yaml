@@ -1,0 +1,27 @@
+name: Update tack pins
+
+on:
+  schedule:
+    - cron: '0 0 * * 0' # weekly, Sunday 00:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update-pins:
+    name: Update tack pins
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+
+      - name: Update tack pins
+        uses: limwa/update-tack-pins-lock@544e2b95b40593a226fdad13d5aa27f21185b594 # main
+        with:
+          pr-labels: dependencies
