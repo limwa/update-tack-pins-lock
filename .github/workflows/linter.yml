@@ -25,6 +25,17 @@ jobs:
       - name: Run actionlint
         uses: raven-actions/actionlint@v2.3.0
 
+  shellcheck:
+    name: Lint Shell Scripts
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Run shellcheck
+        run: shellcheck scripts/*.sh
+
   markdownlint:
     name: Lint Markdown
     runs-on: ubuntu-latest
