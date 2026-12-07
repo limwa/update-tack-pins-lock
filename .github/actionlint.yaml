@@ -2,4 +2,5 @@
 paths:
   .github/workflows/ci.yml:
     ignore:
+      - 'unexpected key "queue" for "concurrency" section'
       - 'specifying action "\$/" in invalid format'
