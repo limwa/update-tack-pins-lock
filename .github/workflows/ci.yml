@@ -48,12 +48,21 @@ jobs:
     name: GitHub Actions Test
     runs-on: ubuntu-latest
 
+    concurrency:
+      group: action-ci
+      queue: max
+      cancel-in-progress: false
+
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
 
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v23
+
+      - name: Install tack
+        # tack v2.0.0, pinned by commit so CI does not follow nixpkgs.
+        run: nix --accept-flake-config profile install github:manic-systems/tack/393ed432b3321a44a87e8a588552b51d5dad8f6e
 
       # The fixture's pin is already at its rev, so tack changes nothing and
       # the pull request step has nothing to push. That keeps this job
@@ -63,10 +72,8 @@ jobs:
         uses: $/
         with:
           tack-dir: tests/fixtures/action-project/.tack
-          # tack v2.0.0, pinned by commit so CI does not follow nixpkgs.
-          tack: github:manic-systems/tack/393ed432b3321a44a87e8a588552b51d5dad8f6e
-          nix-options: --accept-flake-config
           base: ${{ github.base_ref || github.ref_name }}
+          branch: update_tack_pins_lock_action_ci
           pr-body: '{{ summary }}'
 
       - name: Check that nothing changed
