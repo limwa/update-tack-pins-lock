@@ -11,7 +11,7 @@ workflows:
     '.github/workflows/ci.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'
-        - 'crazy-max/ghaction-import-gpg@2dc316deee8e90f13e1a351ab510b4d5bc0c82cd'
+        - 'crazy-max/ghaction-import-gpg@a5df6135843fedd691afbe38f541d68ee155b7fb'
         - 'determinatesystems/nix-installer-action@v23'
         - 'peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1'
         - 'pnpm/action-setup@v6.1.1'
@@ -67,6 +67,11 @@ dependencies:
     'crazy-max/ghaction-import-gpg@2dc316deee8e90f13e1a351ab510b4d5bc0c82cd':
         ref: 'v7.0.0'
         commit: 'sha1-2dc316deee8e90f13e1a351ab510b4d5bc0c82cd'
+        owner_id: 1951866
+        repo_id: 260488959
+    'crazy-max/ghaction-import-gpg@a5df6135843fedd691afbe38f541d68ee155b7fb':
+        ref: 'v7.1.0'
+        commit: 'sha1-a5df6135843fedd691afbe38f541d68ee155b7fb'
         owner_id: 1951866
         repo_id: 260488959
     'davidanson/markdownlint-cli2-action@v25.1.0':
